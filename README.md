@@ -5,7 +5,7 @@ en vooruitgang te volgen.
 
 ## Wat het doet
 
-- Training loggen: oefening, sets, reps, gewicht en datum
+- Training loggen met meerdere oefeningen per sessie: per oefening sets, reps en gewicht, plus de datum
 - Totaal aantal trainingen
 - Trainingen en trainingsvolume (sets × reps × kg) van deze week
 - Geschiedenis van alle trainingen, met verwijderknop

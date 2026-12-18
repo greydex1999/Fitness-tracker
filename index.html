@@ -5,28 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fitness Tracker</title>
 <style>
-  :root{--bg:#0f1115;--card:#171b22;--line:#262d38;--text:#eef2f7;--muted:#9aa7b5;--accent:#35d07f;--accent2:#2b6cb0}
+  :root{--bg:#0f1115;--card:#171b22;--line:#262d38;--text:#eef2f7;--muted:#9aa7b5;--accent:#35d07f}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
   main{max-width:880px;margin:0 auto;padding:28px 18px 48px}
   h1{font-size:32px;margin:0 0 6px} .sub{color:var(--muted);margin:0 0 24px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
   .stat{font-size:34px;font-weight:750} .label{color:var(--muted);font-size:14px}
-  form{display:grid;gap:12px} label{font-size:14px;color:var(--muted);display:grid;gap:6px}
-  input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1015;color:var(--text);font-size:16px}
+  form{display:grid;gap:14px} label{font-size:14px;color:var(--muted);display:grid;gap:6px}
+  input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1015;color:var(--text);font-size:16px}
+  .exercise-row{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}
   .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .row-head{display:flex;justify-content:space-between;align-items:center}
+  .row-title{font-weight:700}
   button{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:#062012}
   button.secondary{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 10px}
+  button.add{background:transparent;color:var(--accent);border:1px dashed var(--accent);width:100%}
   ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-  li{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px}
+  li{border:1px solid var(--line);border-radius:12px;padding:12px}
+  .session-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
   .meta{color:var(--muted);font-size:14px;margin-top:3px} .empty{color:var(--muted)}
+  .exercises{margin:10px 0 0;padding:0;display:grid;gap:6px}
+  .exercises li{border:0;padding:0;display:flex;justify-content:space-between;gap:12px}
   h2{margin:0 0 14px;font-size:20px} section{margin-top:16px}
 </style>
 </head>
 <body>
 <main>
   <h1>🏋️ Fitness Tracker</h1>
-  <p class="sub">Log je trainingen, volg je volume en zie je vooruitgang. Alles wordt lokaal in je browser bewaard.</p>
+  <p class="sub">Log je trainingen met meerdere oefeningen per sessie, volg je volume en zie je vooruitgang. Alles wordt lokaal in je browser bewaard.</p>
 
   <div class="grid">
     <div class="card"><div class="stat" id="totalWorkouts">0</div><div class="label">trainingen gelogd</div></div>
@@ -37,20 +44,9 @@
   <section class="card">
     <h2>Nieuwe training</h2>
     <form id="form">
-      <label>Oefening
-        <input id="exercise" required placeholder="Bijv. Bench press" list="exercises">
-        <datalist id="exercises">
-          <option value="Bench press"><option value="Squat"><option value="Deadlift">
-          <option value="Overhead press"><option value="Barbell row"><option value="Pull-up">
-          <option value="Leg press"><option value="Bicep curl">
-        </datalist>
-      </label>
-      <div class="row">
-        <label>Sets<input id="sets" type="number" min="1" value="3" required></label>
-        <label>Reps<input id="reps" type="number" min="1" value="10" required></label>
-        <label>Gewicht (kg)<input id="weight" type="number" min="0" step="0.5" value="60" required></label>
-      </div>
       <label>Datum<input id="date" type="date" required></label>
+      <div id="exerciseRows"></div>
+      <button type="button" class="add" id="addExercise">+ Oefening toevoegen</button>
       <button type="submit">Training opslaan</button>
     </form>
   </section>
@@ -61,54 +57,130 @@
     <p class="empty" id="empty">Nog geen trainingen. Log hierboven je eerste sessie.</p>
   </section>
 </main>
+
+<template id="exerciseTemplate">
+  <div class="exercise-row">
+    <div class="row-head">
+      <span class="row-title">Oefening</span>
+      <button type="button" class="secondary remove-exercise" aria-label="Oefening verwijderen">✕</button>
+    </div>
+    <label>Oefening
+      <input class="exercise" required placeholder="Bijv. Bench press" list="exercises">
+    </label>
+    <div class="row">
+      <label>Sets<input class="sets" type="number" min="1" value="3" required></label>
+      <label>Reps<input class="reps" type="number" min="1" value="10" required></label>
+      <label>Gewicht (kg)<input class="weight" type="number" min="0" step="0.5" value="60" required></label>
+    </div>
+  </div>
+</template>
+<datalist id="exercises">
+  <option value="Bench press"><option value="Squat"><option value="Deadlift">
+  <option value="Overhead press"><option value="Barbell row"><option value="Pull-up">
+  <option value="Leg press"><option value="Bicep curl"><option value="Lat pulldown">
+  <option value="Shoulder press"><option value="Tricep pushdown"><option value="Leg curl">
+</datalist>
+
 <script>
-const KEY = 'fitness-tracker-workouts-v1';
+const KEY = 'fitness-tracker-workouts-v2';
+const OLD_KEY = 'fitness-tracker-workouts-v1';
 const $ = id => document.getElementById(id);
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+
+function load() {
+  try {
+    const current = JSON.parse(localStorage.getItem(KEY));
+    if (Array.isArray(current)) return current;
+  } catch {}
+  // Migreer oude trainingen (één oefening per training) naar sessies.
+  try {
+    const old = JSON.parse(localStorage.getItem(OLD_KEY)) || [];
+    return old.map(w => ({
+      id: w.id,
+      date: w.date,
+      exercises: [{ exercise: w.exercise, sets: w.sets, reps: w.reps, weight: w.weight }]
+    }));
+  } catch { return []; }
+}
 const save = items => localStorage.setItem(KEY, JSON.stringify(items));
 let workouts = load();
 
 function startOfWeek(d = new Date()) {
-  const date = new Date(d); const day = (date.getDay() + 6) % 7; // maandag = 0
+  const date = new Date(d); const day = (date.getDay() + 6) % 7;
   date.setHours(0,0,0,0); date.setDate(date.getDate() - day); return date;
 }
-const volume = w => w.sets * w.reps * w.weight;
+const exerciseVolume = e => e.sets * e.reps * e.weight;
+const sessionVolume = w => w.exercises.reduce((sum, e) => sum + exerciseVolume(e), 0);
+const fmt = n => Math.round(n).toLocaleString('nl-NL');
+
+function addExerciseRow() {
+  const node = $('exerciseTemplate').content.cloneNode(true);
+  $('exerciseRows').appendChild(node);
+  renumberRows();
+}
+function renumberRows() {
+  document.querySelectorAll('.exercise-row').forEach((row, i) => {
+    row.querySelector('.row-title').textContent = 'Oefening ' + (i + 1);
+    row.querySelector('.remove-exercise').style.visibility =
+      document.querySelectorAll('.exercise-row').length > 1 ? 'visible' : 'hidden';
+  });
+}
+$('addExercise').addEventListener('click', addExerciseRow);
+$('exerciseRows').addEventListener('click', e => {
+  if (!e.target.classList.contains('remove-exercise')) return;
+  if (document.querySelectorAll('.exercise-row').length <= 1) return;
+  e.target.closest('.exercise-row').remove();
+  renumberRows();
+});
+
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function render() {
   const weekStart = startOfWeek();
   const thisWeek = workouts.filter(w => new Date(w.date + 'T00:00:00') >= weekStart);
   $('totalWorkouts').textContent = workouts.length;
   $('weekWorkouts').textContent = thisWeek.length;
-  $('weekVolume').textContent = Math.round(thisWeek.reduce((s,w)=>s+volume(w),0)).toLocaleString('nl-NL') + ' kg';
+  $('weekVolume').textContent = fmt(thisWeek.reduce((s,w)=>s+sessionVolume(w),0)) + ' kg';
   $('empty').style.display = workouts.length ? 'none' : 'block';
   $('list').innerHTML = [...workouts]
     .sort((a,b)=>b.date.localeCompare(a.date))
     .map(w => `<li>
-      <div><strong>${escapeHtml(w.exercise)}</strong>
-        <div class="meta">${w.date} · ${w.sets} × ${w.reps} @ ${w.weight} kg · volume ${Math.round(volume(w)).toLocaleString('nl-NL')} kg</div>
+      <div class="session-head">
+        <div><strong>Training ${w.date}</strong>
+          <div class="meta">${w.exercises.length} oefening${w.exercises.length === 1 ? '' : 'en'} · volume ${fmt(sessionVolume(w))} kg</div>
+        </div>
+        <button class="secondary" data-delete="${w.id}" aria-label="Training verwijderen">✕</button>
       </div>
-      <button class="secondary" data-delete="${w.id}" aria-label="Verwijderen">✕</button>
+      <ul class="exercises">
+        ${w.exercises.map(e => `<li><span>${escapeHtml(e.exercise)}</span><span class="meta">${e.sets} × ${e.reps} @ ${e.weight} kg</span></li>`).join('')}
+      </ul>
     </li>`).join('');
 }
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-$('date').value = new Date().toISOString().slice(0,10);
+function resetForm() {
+  $('form').reset();
+  $('date').value = new Date().toISOString().slice(0,10);
+  $('exerciseRows').innerHTML = '';
+  addExerciseRow();
+}
+
 $('form').addEventListener('submit', e => {
   e.preventDefault();
-  workouts.push({
-    id: Date.now().toString(36),
-    exercise: $('exercise').value.trim(),
-    sets: Number($('sets').value), reps: Number($('reps').value),
-    weight: Number($('weight').value), date: $('date').value
-  });
-  save(workouts); render(); e.target.reset();
-  $('date').value = new Date().toISOString().slice(0,10);
-  $('sets').value = 3; $('reps').value = 10; $('weight').value = 60;
+  const exercises = [...document.querySelectorAll('.exercise-row')].map(row => ({
+    exercise: row.querySelector('.exercise').value.trim(),
+    sets: Number(row.querySelector('.sets').value),
+    reps: Number(row.querySelector('.reps').value),
+    weight: Number(row.querySelector('.weight').value)
+  })).filter(x => x.exercise);
+  if (!exercises.length) return;
+  workouts.push({ id: Date.now().toString(36), date: $('date').value, exercises });
+  save(workouts); render(); resetForm();
 });
 $('list').addEventListener('click', e => {
   const id = e.target.dataset.delete; if (!id) return;
   workouts = workouts.filter(w => w.id !== id); save(workouts); render();
 });
+
+resetForm();
 render();
 </script>
 </body>
