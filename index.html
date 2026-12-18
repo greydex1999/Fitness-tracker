@@ -34,6 +34,9 @@
   .hidden{display:none!important}
   .workout-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   .timer{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px}
+  .active-bar{position:sticky;top:0;z-index:15;background:var(--card);padding:10px 0 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .stop-btn{width:auto;background:var(--danger);color:#fff;padding:11px 18px}
+  .elapsed-big{font-variant-numeric:tabular-nums;font-weight:800;font-size:28px;line-height:1}
   .exercise{border-top:1px solid var(--line);padding:16px 0 6px;margin-top:16px}
   .exercise-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
   .exercise-name{color:var(--accent-bright);font-weight:800;font-size:17px}
@@ -85,12 +88,14 @@
     </div>
 
     <div id="activePanel" class="card hidden">
-      <div class="workout-head">
+      <div class="workout-head active-bar">
         <div>
           <h2 id="activeTitle" style="margin-bottom:2px">Training</h2>
           <div class="meta" id="activeMeta"></div>
+          <div class="elapsed-big" id="elapsed">00:00</div>
+          <div class="label">trainingstijd</div>
         </div>
-        <div class="timer" id="elapsed">00:00</div>
+        <button class="stop-btn" id="stopWorkout">■ Stop</button>
       </div>
       <div id="activeExercises"></div>
       <button class="secondary" id="showPicker" style="margin-top:16px">+ Oefening toevoegen</button>
@@ -307,19 +312,26 @@ $('discardWorkout').addEventListener('click', () => {
   if (!confirm('Training annuleren? Je voortgang gaat verloren.')) return;
   state.active = null; save(); stopRest(); render();
 });
-$('finishWorkout').addEventListener('click', () => {
+function finishWorkout() {
   const a = state.active; if (!a) return;
   const exercises = a.exercises
     .map(e=>({ name:e.name, sets:e.sets.filter(s=>s.done) }))
     .filter(e=>e.sets.length);
-  if (!exercises.length) { alert('Vink eerst minstens één set af met het vinkje.'); return; }
+  if (!exercises.length) {
+    if (confirm('Je hebt nog geen sets afgevinkt. Wil je de training toch stoppen en weggooien?')) {
+      state.active = null; save(); stopRest(); render();
+    }
+    return;
+  }
   state.workouts.push({
     id:a.id, name:a.name, date:a.date,
     durationSec: Math.floor((Date.now()-a.startedAt)/1000), exercises
   });
   state.active = null; save(); stopRest(); render();
-  alert('Training opgeslagen. Lekker bezig! 💪');
-});
+  alert('Training gestopt en opgeslagen. Lekker bezig! 💪');
+}
+$('finishWorkout').addEventListener('click', finishWorkout);
+$('stopWorkout').addEventListener('click', finishWorkout);
 
 /* ---------- Exercise picker ---------- */
 $('showPicker').addEventListener('click', () => { $('pickerPanel').classList.remove('hidden'); renderPicker(''); $('exerciseSearch').focus(); });
