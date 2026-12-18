@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness Tracker</title>
+<style>
+  :root{--bg:#0f1115;--card:#171b22;--line:#262d38;--text:#eef2f7;--muted:#9aa7b5;--accent:#35d07f;--accent2:#2b6cb0}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  main{max-width:880px;margin:0 auto;padding:28px 18px 48px}
+  h1{font-size:32px;margin:0 0 6px} .sub{color:var(--muted);margin:0 0 24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .stat{font-size:34px;font-weight:750} .label{color:var(--muted);font-size:14px}
+  form{display:grid;gap:12px} label{font-size:14px;color:var(--muted);display:grid;gap:6px}
+  input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d1015;color:var(--text);font-size:16px}
+  .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  button{border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:#062012}
+  button.secondary{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 10px}
+  ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  li{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .meta{color:var(--muted);font-size:14px;margin-top:3px} .empty{color:var(--muted)}
+  h2{margin:0 0 14px;font-size:20px} section{margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🏋️ Fitness Tracker</h1>
+  <p class="sub">Log je trainingen, volg je volume en zie je vooruitgang. Alles wordt lokaal in je browser bewaard.</p>
+
+  <div class="grid">
+    <div class="card"><div class="stat" id="totalWorkouts">0</div><div class="label">trainingen gelogd</div></div>
+    <div class="card"><div class="stat" id="weekVolume">0 kg</div><div class="label">volume deze week (sets × reps × kg)</div></div>
+    <div class="card"><div class="stat" id="weekWorkouts">0</div><div class="label">trainingen deze week</div></div>
+  </div>
+
+  <section class="card">
+    <h2>Nieuwe training</h2>
+    <form id="form">
+      <label>Oefening
+        <input id="exercise" required placeholder="Bijv. Bench press" list="exercises">
+        <datalist id="exercises">
+          <option value="Bench press"><option value="Squat"><option value="Deadlift">
+          <option value="Overhead press"><option value="Barbell row"><option value="Pull-up">
+          <option value="Leg press"><option value="Bicep curl">
+        </datalist>
+      </label>
+      <div class="row">
+        <label>Sets<input id="sets" type="number" min="1" value="3" required></label>
+        <label>Reps<input id="reps" type="number" min="1" value="10" required></label>
+        <label>Gewicht (kg)<input id="weight" type="number" min="0" step="0.5" value="60" required></label>
+      </div>
+      <label>Datum<input id="date" type="date" required></label>
+      <button type="submit">Training opslaan</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Geschiedenis</h2>
+    <ul id="list"></ul>
+    <p class="empty" id="empty">Nog geen trainingen. Log hierboven je eerste sessie.</p>
+  </section>
+</main>
+<script>
+const KEY = 'fitness-tracker-workouts-v1';
+const $ = id => document.getElementById(id);
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const save = items => localStorage.setItem(KEY, JSON.stringify(items));
+let workouts = load();
+
+function startOfWeek(d = new Date()) {
+  const date = new Date(d); const day = (date.getDay() + 6) % 7; // maandag = 0
+  date.setHours(0,0,0,0); date.setDate(date.getDate() - day); return date;
+}
+const volume = w => w.sets * w.reps * w.weight;
+
+function render() {
+  const weekStart = startOfWeek();
+  const thisWeek = workouts.filter(w => new Date(w.date + 'T00:00:00') >= weekStart);
+  $('totalWorkouts').textContent = workouts.length;
+  $('weekWorkouts').textContent = thisWeek.length;
+  $('weekVolume').textContent = Math.round(thisWeek.reduce((s,w)=>s+volume(w),0)).toLocaleString('nl-NL') + ' kg';
+  $('empty').style.display = workouts.length ? 'none' : 'block';
+  $('list').innerHTML = [...workouts]
+    .sort((a,b)=>b.date.localeCompare(a.date))
+    .map(w => `<li>
+      <div><strong>${escapeHtml(w.exercise)}</strong>
+        <div class="meta">${w.date} · ${w.sets} × ${w.reps} @ ${w.weight} kg · volume ${Math.round(volume(w)).toLocaleString('nl-NL')} kg</div>
+      </div>
+      <button class="secondary" data-delete="${w.id}" aria-label="Verwijderen">✕</button>
+    </li>`).join('');
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+$('date').value = new Date().toISOString().slice(0,10);
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  workouts.push({
+    id: Date.now().toString(36),
+    exercise: $('exercise').value.trim(),
+    sets: Number($('sets').value), reps: Number($('reps').value),
+    weight: Number($('weight').value), date: $('date').value
+  });
+  save(workouts); render(); e.target.reset();
+  $('date').value = new Date().toISOString().slice(0,10);
+  $('sets').value = 3; $('reps').value = 10; $('weight').value = 60;
+});
+$('list').addEventListener('click', e => {
+  const id = e.target.dataset.delete; if (!id) return;
+  workouts = workouts.filter(w => w.id !== id); save(workouts); render();
+});
+render();
+</script>
+</body>
+</html>
