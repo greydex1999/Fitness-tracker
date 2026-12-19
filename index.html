@@ -65,6 +65,18 @@
   .pr:last-child{border-bottom:0}
   .empty{color:var(--muted)}
   .row-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+
+  /* Dex easter egg */
+  .dex-wrap{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;width:54px;height:54px}
+  .dex-btn{width:54px;height:54px;border-radius:50%;padding:0;overflow:hidden;border:2px solid rgba(255,255,255,.85);box-shadow:0 6px 18px rgba(0,0,0,.45);background:#fff;cursor:pointer;animation:dexBob 3.2s ease-in-out infinite}
+  .dex-btn img{width:100%;height:100%;object-fit:cover;display:block}
+  .dex-wrap.talking .dex-btn{animation:dexWiggle .5s ease-in-out 3}
+  @keyframes dexBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes dexWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+  .dex-bubble{position:absolute;right:2px;bottom:64px;width:min(245px,calc(100vw - 36px));background:#fff;color:#14202b;border-radius:16px;padding:11px 13px;font-size:14px;font-weight:600;line-height:1.4;box-shadow:0 10px 28px rgba(0,0,0,.4);opacity:0;transform:translateY(8px) scale(.96);transform-origin:bottom right;transition:.25s;pointer-events:none}
+  .dex-bubble.show{opacity:1;transform:translateY(0) scale(1)}
+  .dex-bubble::after{content:"";position:absolute;right:20px;bottom:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg);border-radius:2px}
+  body:has(#restBar:not(.hidden)) .dex-wrap{bottom:calc(168px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -226,7 +238,7 @@ function startWorkout(name, exerciseNames=[]) {
     date: new Date().toISOString().slice(0,10),
     exercises: exerciseNames.map(n => makeExercise(n))
   };
-  save(); render();
+  save(); render(); dexSay('start');
 }
 function makeExercise(name){
   const prev = previousSets(name);
@@ -290,7 +302,7 @@ function renderActive(){
     const [ei,si]=btn.dataset.check.split(':').map(Number);
     const set = state.active.exercises[ei].sets[si];
     set.done = !set.done; save(); render();
-    if (set.done) startRest();
+    if (set.done) { startRest(); dexSay('set'); }
   }));
   document.querySelectorAll('[data-add-set]').forEach(btn => btn.addEventListener('click', () => {
     const e = state.active.exercises[Number(btn.dataset.addSet)];
@@ -310,7 +322,7 @@ function renderActive(){
 }
 $('discardWorkout').addEventListener('click', () => {
   if (!confirm('Training annuleren? Je voortgang gaat verloren.')) return;
-  state.active = null; save(); stopRest(); render();
+  state.active = null; save(); stopRest(); render(); dexSay('discard');
 });
 function finishWorkout() {
   const a = state.active; if (!a) return;
@@ -319,16 +331,23 @@ function finishWorkout() {
     .filter(e=>e.sets.length);
   if (!exercises.length) {
     if (confirm('Je hebt nog geen sets afgevinkt. Wil je de training toch stoppen en weggooien?')) {
-      state.active = null; save(); stopRest(); render();
+      state.active = null; save(); stopRest(); render(); dexSay('discard');
     }
     return;
   }
+  const prevPr = {};
+  for (const w of state.workouts) for (const e of w.exercises) for (const s of e.sets) {
+    const est = s.kg * (1 + s.reps/30);
+    if (!prevPr[e.name] || est > prevPr[e.name]) prevPr[e.name] = est;
+  }
+  const isPr = exercises.some(e => prevPr[e.name] && e.sets.some(s => s.kg * (1 + s.reps/30) > prevPr[e.name]));
   state.workouts.push({
     id:a.id, name:a.name, date:a.date,
     durationSec: Math.floor((Date.now()-a.startedAt)/1000), exercises
   });
   state.active = null; save(); stopRest(); render();
   alert('Training gestopt en opgeslagen. Lekker bezig! 💪');
+  dexSay(isPr ? 'pr' : 'finish');
 }
 $('finishWorkout').addEventListener('click', finishWorkout);
 $('stopWorkout').addEventListener('click', finishWorkout);
@@ -364,7 +383,7 @@ function startRest(){
   clearInterval(restInterval);
   const tick = () => {
     $('restTime').textContent = Math.floor(restLeft/60)+':'+String(restLeft%60).padStart(2,'0');
-    if (restLeft <= 0) { stopRest(); if (navigator.vibrate) navigator.vibrate([200,100,200]); return; }
+    if (restLeft <= 0) { stopRest(); if (navigator.vibrate) navigator.vibrate([200,100,200]); dexSay('rest'); return; }
     restLeft--;
   };
   tick(); restInterval = setInterval(tick, 1000);
@@ -415,6 +434,89 @@ function render(){
   renderStatsBar(); renderRoutines(); renderActive(); renderHistory(); renderStats();
 }
 render();
+
+/* ---------- Dex easter egg (niet verbonden, puur voor de leuk) ---------- */
+var DEX_QUOTES = {
+  general: [
+    "Dex tot je dienst. Tijd om te knallen.",
+    "Mijn circuits zeggen: jij kunt dit.",
+    "Charisma aan, excuses uit.",
+    "Ik kijk mee. Geen druk hoor.",
+    "Sterk pak, sterke sets. Dat is de regel."
+  ],
+  greeting: [
+    "Dex tot je dienst. Tijd om te knallen.",
+    "Daar ben je. Mijn sensoren misten je al.",
+    "Welkom terug, kampioen. Wat staat er op het programma?"
+  ],
+  start: [
+    "Training gestart. Nu is er geen weg terug, alleen vooruit.",
+    "Mooi. De klok loopt, de spieren weten het nog niet.",
+    "Startsein gegeven. Laat die gewichten maar zweten."
+  ],
+  set: [
+    "Set gelogd. De robot in mij is trots.",
+    "Afgevinkt. Zo simpel kan vooruitgang zijn.",
+    "Netjes. Eén set dichter bij je beste zelf."
+  ],
+  rest: [
+    "Rust voorbij. Tijd voor de volgende set.",
+    "Batterij opgeladen? Mooi, doorpakken.",
+    "Mijn timer zegt: gaan met die banaan."
+  ],
+  finish: [
+    "Training opgeslagen. Dat is weer winst in de boeken.",
+    "Klaar. Je toekomstige zelf zegt dankjewel.",
+    "Sterk werk. Zelfs mijn pak zit nu strakker."
+  ],
+  pr: [
+    "Nieuw PR! Mijn databank maakt een vreugdedansje.",
+    "Record verbroken. Dat verdient een virtuele high five.",
+    "PR-alert! Sterker dan je vorige zelf, precies de bedoeling."
+  ],
+  discard: [
+    "Training weggegooid. Morgen is er weer een kans.",
+    "Geannuleerd. Zelfs robots hebben soms een rustdag nodig.",
+    "Prima, schrappen kan ook een keuze zijn. Volgende keer knallen."
+  ]
+};
+var dexSeen = {}, dexTimer = null, dexWrap = null, dexBubble = null;
+function dexShow(text){
+  if(!dexBubble) return;
+  dexBubble.textContent = text;
+  dexBubble.classList.add("show");
+  dexWrap.classList.add("talking");
+  clearTimeout(dexTimer);
+  dexTimer = setTimeout(dexHide, 5000);
+}
+function dexHide(){
+  if(!dexBubble) return;
+  dexBubble.classList.remove("show");
+  dexWrap.classList.remove("talking");
+  clearTimeout(dexTimer);
+}
+function dexSay(key){
+  if(key !== "general"){
+    if(dexSeen[key]) return;
+    dexSeen[key] = true;
+  }
+  var pool = DEX_QUOTES[key] || DEX_QUOTES.general;
+  dexShow(pool[Math.floor(Math.random() * pool.length)]);
+}
+function dexInit(){
+  dexWrap = document.createElement("div");
+  dexWrap.className = "dex-wrap";
+  dexWrap.innerHTML = '<div class="dex-bubble" role="status"></div>' +
+    '<button class="dex-btn" type="button" aria-label="Dex zegt iets"><img src="data:image/webp;base64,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" alt="Dex"></button>';
+  document.body.appendChild(dexWrap);
+  dexBubble = dexWrap.querySelector(".dex-bubble");
+  dexWrap.querySelector(".dex-btn").addEventListener("click", function(){
+    if(dexBubble.classList.contains("show")) dexHide();
+    else dexSay("general");
+  });
+  setTimeout(function(){ dexSay("greeting"); }, 900);
+}
+dexInit();
 </script>
 </body>
 </html>
