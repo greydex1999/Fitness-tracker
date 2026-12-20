@@ -30,6 +30,7 @@
   button.danger{background:transparent;color:var(--danger);width:auto;padding:6px 8px}
   .routine{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
   .routine:last-child{border-bottom:0;padding-bottom:0}
+  .routine-actions{display:flex;gap:4px;align-items:center;flex-shrink:0}
   .meta{color:var(--muted);font-size:13px;margin-top:3px}
   .hidden{display:none!important}
   .workout-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -37,23 +38,45 @@
   .active-bar{position:sticky;top:0;z-index:15;background:var(--card);padding:10px 0 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
   .stop-btn{width:auto;background:var(--danger);color:#fff;padding:11px 18px}
   .elapsed-big{font-variant-numeric:tabular-nums;font-weight:800;font-size:28px;line-height:1}
-  .exercise{border-top:1px solid var(--line);padding:16px 0 6px;margin-top:16px}
+  .exercise{border-top:1px solid var(--line);padding:16px 0 6px;margin-top:16px;border-radius:12px}
+  .exercise.moving{background:var(--card2);outline:2px solid var(--accent);padding-left:10px;padding-right:10px}
   .exercise-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-  .exercise-name{color:var(--accent-bright);font-weight:800;font-size:17px}
+  .exercise-name{color:var(--accent-bright);font-weight:800;font-size:17px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:grab;padding:6px 2px}
+  .move-btns{display:flex;gap:6px;align-items:center}
+  .move-btns button{width:auto;padding:8px 12px;font-size:15px}
+  .ex-menu{display:flex;gap:8px;margin:0 0 10px}
+  .ex-menu button{flex:1;padding:10px 6px;font-size:14px}
   table{width:100%;border-collapse:collapse}
   th{color:var(--muted);font-size:12px;text-align:center;padding:4px 2px;font-weight:600}
-  td{padding:4px 2px;text-align:center;vertical-align:middle}
-  td.setno{font-weight:800;width:38px}
-  td.prev{color:var(--muted);font-size:13px;width:74px}
+  td{padding:4px 2px;text-align:center;vertical-align:top}
+  td.setno{font-weight:800;width:34px;padding-top:14px}
+  td.prev{color:var(--muted);font-size:13px;width:66px;padding-top:14px}
+  td.del{width:34px}
   input{width:100%;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:#0d1015;color:var(--text);font-size:16px;text-align:center}
+  input::placeholder{color:#5f6d7c}
   input.search{text-align:left;padding:12px}
+  .prev-hint{color:var(--muted);font-size:11px;margin-top:3px;white-space:nowrap}
   .check{width:42px;height:42px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--muted);font-size:20px;padding:0}
   .check.done{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .del-set{width:32px;height:42px;border-radius:10px;background:transparent;border:0;color:var(--muted);font-size:16px;padding:0}
   tr.done-row input{opacity:.55}
   .add-set{margin:10px 0 4px;background:var(--card2);color:var(--text);border:1px solid var(--line)}
   .picker-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:transparent;color:var(--text);border-bottom:1px solid var(--line);border-radius:0;padding:14px 2px;font-weight:600}
   .picker-item span{color:var(--muted);font-size:13px;font-weight:400}
+  .picker-row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+  .picker-row .picker-item{border-bottom:0;flex:1}
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:86vh;overflow-y:auto}
+  .sheet h2{margin-bottom:4px}
+  .custom-row{display:flex;gap:8px;margin-top:14px}
+  .custom-row input{flex:1;text-align:left;padding:12px}
+  .custom-row button{width:auto;white-space:nowrap}
+  .check-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);font-weight:600;cursor:pointer}
+  .check-row input{width:22px;height:22px;accent-color:var(--accent)}
+  .check-row span{color:var(--muted);font-size:13px;font-weight:400;margin-left:auto}
   .restbar{position:fixed;left:12px;right:12px;bottom:92px;max-width:736px;margin:0 auto;background:#123524;border:1px solid var(--accent);border-radius:16px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:20}
+  .restbar.done{background:#2e5c40;animation:restPulse .6s ease-in-out 4}
+  @keyframes restPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
   .restbar .timer{font-size:26px}
   nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,16,21,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1fr;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
   nav button{background:transparent;color:var(--muted);border-radius:0;padding:12px 4px 10px;font-size:13px}
@@ -65,6 +88,7 @@
   .pr:last-child{border-bottom:0}
   .empty{color:var(--muted)}
   .row-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .version{color:var(--muted);font-size:12px;text-align:center;margin-top:22px}
 
   /* Dex easter egg */
   .dex-wrap{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;width:54px;height:54px}
@@ -94,8 +118,10 @@
     <div id="startPanel">
       <button id="startEmpty">+ Lege training starten</button>
       <div class="card" style="margin-top:14px">
-        <h2>Routines</h2>
+        <h2>Mijn routines</h2>
         <div id="routines"></div>
+        <button class="secondary" id="newRoutine" style="margin-top:14px">+ Eigen routine maken</button>
+        <p class="meta">Tik op ✎ om een routine aan te passen, op 🗑 om hem te verwijderen. Standaardroutines kun je ook gewoon weggooien.</p>
       </div>
     </div>
 
@@ -109,22 +135,14 @@
         </div>
         <button class="stop-btn" id="stopWorkout">■ Stop</button>
       </div>
+      <p class="meta">Houd de naam van een oefening ingedrukt om hem te verplaatsen. Het grijze getal in het kg-veld is wat je vorige keer deed.</p>
       <div id="activeExercises"></div>
       <button class="secondary" id="showPicker" style="margin-top:16px">+ Oefening toevoegen</button>
+      <button class="secondary" id="saveAsRoutine" style="margin-top:10px">💾 Deze training opslaan als routine</button>
       <div class="row-actions">
         <button class="secondary" id="discardWorkout">Annuleren</button>
         <button id="finishWorkout">Training afronden</button>
       </div>
-    </div>
-
-    <div id="pickerPanel" class="card hidden">
-      <div class="workout-head">
-        <h2>Oefening kiezen</h2>
-        <button class="ghost" id="closePicker">✕</button>
-      </div>
-      <input class="search" id="exerciseSearch" placeholder="Zoek oefening...">
-      <div id="exerciseList" style="margin-top:8px"></div>
-      <button class="secondary" id="addCustom" style="margin-top:14px">+ Eigen oefening toevoegen</button>
     </div>
   </section>
 
@@ -140,11 +158,49 @@
     <h1>Statistieken</h1>
     <p class="sub">Persoonlijke records per oefening.</p>
     <div class="card"><h2>PR's</h2><div id="prList"></div><p class="empty" id="prEmpty">Nog geen records. Log eerst een training.</p></div>
+    <div class="card">
+      <h2>Back-up</h2>
+      <p class="meta">Je data staat alleen op deze telefoon. Exporteer af en toe een back-up, of stuur hem naar Dex in de chat.</p>
+      <div class="row-actions">
+        <button class="secondary" id="exportData">Exporteren</button>
+        <button class="secondary" id="importData">Importeren</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" class="hidden">
+    </div>
   </section>
+  <p class="version">Versie 4 · 20 december 2026</p>
 </main>
 
+<!-- Oefening kiezen: schuifblad dat na elke keuze sluit -->
+<div class="sheet-backdrop hidden" id="pickerBackdrop"></div>
+<div class="sheet hidden" id="pickerPanel" role="dialog" aria-label="Oefening kiezen">
+  <div class="workout-head">
+    <div><h2>Oefening kiezen</h2><p class="meta">Tik op een oefening, dan sluit dit blad vanzelf.</p></div>
+    <button class="ghost" id="closePicker" aria-label="Sluiten">✕</button>
+  </div>
+  <input class="search" id="exerciseSearch" placeholder="Zoek oefening..." autocomplete="off">
+  <div id="exerciseList" style="margin-top:8px"></div>
+  <div class="custom-row">
+    <input id="customName" placeholder="Eigen oefening, bijv. Cable Fly" autocomplete="off">
+    <button id="addCustom">+ Toevoegen</button>
+  </div>
+  <p class="meta">Eigen oefeningen worden bewaard in je bibliotheek, zodat je ze niet telkens opnieuw hoeft te zoeken.</p>
+</div>
+
+<!-- Routine maken / bewerken -->
+<div class="sheet-backdrop hidden" id="routineBackdrop"></div>
+<div class="sheet hidden" id="routineEditor" role="dialog" aria-label="Routine bewerken">
+  <div class="workout-head">
+    <div><h2 id="routineEditorTitle">Eigen routine maken</h2><p class="meta">Geef hem een naam en vink de oefeningen aan.</p></div>
+    <button class="ghost" id="closeRoutineEditor" aria-label="Sluiten">✕</button>
+  </div>
+  <input class="search" id="routineName" placeholder="Naam, bijv. Mijn Pushdag" autocomplete="off">
+  <div id="routineExerciseList" style="margin-top:8px"></div>
+  <button id="saveRoutine" style="margin-top:16px">Routine opslaan</button>
+</div>
+
 <div class="restbar hidden" id="restBar">
-  <div><div class="label" style="color:#bfe9d2">Rusttimer</div><div class="timer" id="restTime">1:30</div></div>
+  <div><div class="label" style="color:#bfe9d2" id="restLabel">Rusttimer</div><div class="timer" id="restTime">1:30</div></div>
   <div style="display:flex;gap:8px">
     <button class="small secondary" id="restMinus">−15s</button>
     <button class="small secondary" id="restPlus">+15s</button>
@@ -173,7 +229,7 @@ const LIBRARY = [
   ['Bicep Curl','Armen'],['Hammer Curl','Armen'],['Tricep Pushdown','Armen'],['Skull Crusher','Armen'],
   ['Hip Thrust','Billen'],['Plank','Core'],['Crunch','Core']
 ];
-const ROUTINES = [
+const DEFAULT_ROUTINES = [
   { name:'Push', exercises:['Bench Press','Overhead Press','Incline Bench Press','Lateral Raise','Tricep Pushdown'] },
   { name:'Pull', exercises:['Deadlift','Pull Up','Barbell Row','Lat Pulldown','Bicep Curl'] },
   { name:'Legs', exercises:['Squat','Leg Press','Romanian Deadlift','Leg Curl','Calf Raise'] },
@@ -181,10 +237,19 @@ const ROUTINES = [
   { name:'Full Body', exercises:['Squat','Bench Press','Barbell Row','Romanian Deadlift','Plank'] }
 ];
 
+function ensureShape(s){
+  if (!Array.isArray(s.workouts)) s.workouts = [];
+  if (!('active' in s)) s.active = null;
+  if (!s.restSec) s.restSec = 90;
+  if (!Array.isArray(s.routines)) s.routines = DEFAULT_ROUTINES.map(r=>({id:uid(), name:r.name, exercises:[...r.exercises]}));
+  if (!Array.isArray(s.customExercises)) s.customExercises = [];
+  if (!('restEndsAt' in s)) s.restEndsAt = null;
+  return s;
+}
 function migrate() {
   try {
     const v3 = JSON.parse(localStorage.getItem(KEY));
-    if (v3 && Array.isArray(v3.workouts)) return v3;
+    if (v3 && Array.isArray(v3.workouts)) return ensureShape(v3);
   } catch {}
   let workouts = [];
   try {
@@ -206,11 +271,16 @@ function migrate() {
       }));
     } catch {}
   }
-  return { workouts, active: null, restSec: 90 };
+  return ensureShape({ workouts, active: null, restSec: 90 });
 }
 let state = migrate();
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+save();
 
+const allExercises = () => [
+  ...state.customExercises.map(n=>[n,'Eigen oefening']),
+  ...LIBRARY.filter(([n])=>!state.customExercises.some(c=>c.toLowerCase()===n.toLowerCase()))
+];
 const setVolume = s => (Number(s.kg)||0) * (Number(s.reps)||0);
 const workoutVolume = w => w.exercises.reduce((sum,e)=>sum+e.sets.filter(s=>s.done).reduce((a,s)=>a+setVolume(s),0),0);
 function startOfWeek(){ const d=new Date(); const day=(d.getDay()+6)%7; d.setHours(0,0,0,0); d.setDate(d.getDate()-day); return d; }
@@ -227,6 +297,7 @@ document.querySelectorAll('nav button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b===btn));
     ['workout','history','stats'].forEach(t => $('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab));
+    closePicker(); closeRoutineEditor();
     render();
   });
 });
@@ -238,28 +309,102 @@ function startWorkout(name, exerciseNames=[]) {
     date: new Date().toISOString().slice(0,10),
     exercises: exerciseNames.map(n => makeExercise(n))
   };
+  moveIndex = null; menuIndex = null;
   save(); render(); dexSay('start');
 }
 function makeExercise(name){
   const prev = previousSets(name);
-  const sets = prev.length
-    ? prev.map(s=>({ kg:s.kg, reps:s.reps, done:false }))
-    : [{kg:20,reps:10,done:false},{kg:20,reps:10,done:false},{kg:20,reps:10,done:false}];
+  // Velden blijven leeg: het grijze getal in het kg-veld is je vorige prestatie.
+  // Vink je een set af zonder iets in te vullen, dan telt de vorige waarde.
+  const count = prev.length || 3;
+  const sets = Array.from({length: count}, () => ({ kg:'', reps:'', done:false }));
   return { name, sets };
 }
 $('startEmpty').addEventListener('click', () => startWorkout('Training'));
 function renderRoutines(){
-  $('routines').innerHTML = ROUTINES.map((r,i)=>`
+  $('routines').innerHTML = state.routines.length ? state.routines.map(r=>`
     <div class="routine">
-      <div><strong>${esc(r.name)}</strong><div class="meta">${r.exercises.map(esc).join(' · ')}</div></div>
-      <button class="small" data-routine="${i}">Start</button>
-    </div>`).join('');
-  document.querySelectorAll('[data-routine]').forEach(b =>
-    b.addEventListener('click', () => { const r=ROUTINES[Number(b.dataset.routine)]; startWorkout(r.name, r.exercises); }));
+      <div><strong>${esc(r.name)}</strong><div class="meta">${r.exercises.map(esc).join(' · ') || 'geen oefeningen'}</div></div>
+      <div class="routine-actions">
+        <button class="ghost" data-edit-routine="${r.id}" aria-label="Routine bewerken">✎</button>
+        <button class="danger" data-delete-routine="${r.id}" aria-label="Routine verwijderen">🗑</button>
+        <button class="small" data-start-routine="${r.id}">Start</button>
+      </div>
+    </div>`).join('')
+    : '<p class="empty">Nog geen routines. Maak hieronder je eigen routine, of sla een training op als routine.</p>';
+  document.querySelectorAll('[data-start-routine]').forEach(b =>
+    b.addEventListener('click', () => { const r=state.routines.find(x=>x.id===b.dataset.startRoutine); if(r) startWorkout(r.name, r.exercises); }));
+  document.querySelectorAll('[data-delete-routine]').forEach(b =>
+    b.addEventListener('click', () => {
+      const r=state.routines.find(x=>x.id===b.dataset.deleteRoutine);
+      if (!r || !confirm(`Routine "${r.name}" verwijderen?`)) return;
+      state.routines = state.routines.filter(x=>x.id!==r.id); save(); render();
+    }));
+  document.querySelectorAll('[data-edit-routine]').forEach(b =>
+    b.addEventListener('click', () => openRoutineEditor(b.dataset.editRoutine)));
 }
+
+/* ---------- Routine maken / bewerken ---------- */
+let editingRoutineId = null;
+function openRoutineEditor(id){
+  editingRoutineId = id || null;
+  const r = id ? state.routines.find(x=>x.id===id) : null;
+  $('routineEditorTitle').textContent = r ? 'Routine bewerken' : 'Eigen routine maken';
+  $('routineName').value = r ? r.name : '';
+  const chosen = new Set((r ? r.exercises : []).map(n=>n.toLowerCase()));
+  $('routineExerciseList').innerHTML = allExercises().map(([n,m])=>`
+    <label class="check-row"><input type="checkbox" value="${esc(n)}" ${chosen.has(n.toLowerCase())?'checked':''}>${esc(n)}<span>${esc(m)}</span></label>`).join('');
+  $('routineBackdrop').classList.remove('hidden');
+  $('routineEditor').classList.remove('hidden');
+}
+function closeRoutineEditor(){
+  $('routineBackdrop').classList.add('hidden');
+  $('routineEditor').classList.add('hidden');
+  editingRoutineId = null;
+}
+$('newRoutine').addEventListener('click', () => openRoutineEditor(null));
+$('closeRoutineEditor').addEventListener('click', closeRoutineEditor);
+$('routineBackdrop').addEventListener('click', closeRoutineEditor);
+$('saveRoutine').addEventListener('click', () => {
+  const name = $('routineName').value.trim();
+  const exercises = [...document.querySelectorAll('#routineExerciseList input:checked')].map(i=>i.value);
+  if (!name) { alert('Geef je routine eerst een naam.'); return; }
+  if (!exercises.length) { alert('Vink minstens één oefening aan.'); return; }
+  if (editingRoutineId) {
+    const r = state.routines.find(x=>x.id===editingRoutineId);
+    if (r) { r.name = name; r.exercises = exercises; }
+  } else {
+    state.routines.push({ id: uid(), name, exercises });
+  }
+  save(); closeRoutineEditor(); render();
+});
+$('saveAsRoutine').addEventListener('click', () => {
+  const a = state.active; if (!a || !a.exercises.length) { alert('Voeg eerst oefeningen toe aan je training.'); return; }
+  const name = prompt('Naam voor deze routine:', a.name);
+  if (!name || !name.trim()) return;
+  const exercises = a.exercises.map(e=>e.name);
+  const existing = state.routines.find(r=>r.name.toLowerCase()===name.trim().toLowerCase());
+  if (existing) {
+    if (!confirm(`Er bestaat al een routine "${existing.name}". Overschrijven met deze oefeningen?`)) return;
+    existing.exercises = exercises;
+  } else {
+    state.routines.push({ id: uid(), name: name.trim(), exercises });
+  }
+  save(); alert(`Routine "${name.trim()}" opgeslagen. Je vindt hem op het startscherm onder Mijn routines.`);
+});
 
 /* ---------- Active workout ---------- */
 let elapsedTimer = null;
+let moveIndex = null;   // oefening die verplaatst wordt (na lang indrukken)
+let menuIndex = null;   // oefening waarvan het actiemenu open staat
+function moveExercise(ei, dir){
+  const list = state.active.exercises;
+  const ni = ei + dir;
+  if (ni < 0 || ni >= list.length) return;
+  [list[ei], list[ni]] = [list[ni], list[ei]];
+  moveIndex = ni; menuIndex = null;
+  save(); render();
+}
 function renderActive(){
   const a = state.active;
   $('startPanel').classList.toggle('hidden', !!a);
@@ -271,20 +416,32 @@ function renderActive(){
   $('activeMeta').textContent = `${a.exercises.length} oefeningen · ${doneSets}/${totalSets} sets · volume ${fmt(workoutVolume(a))} kg`;
   $('activeExercises').innerHTML = a.exercises.map((e,ei)=>{
     const prev = previousSets(e.name);
-    return `<div class="exercise">
+    const moving = moveIndex === ei;
+    return `<div class="exercise ${moving?'moving':''}">
       <div class="exercise-head">
-        <span class="exercise-name">${esc(e.name)}</span>
-        <button class="danger" data-remove-exercise="${ei}">Verwijder</button>
+        <span class="exercise-name" data-longpress="${ei}" title="Houd ingedrukt om te verplaatsen">${esc(e.name)}</span>
+        ${moving ? `<span class="move-btns">
+            <button class="secondary" data-move-up="${ei}" aria-label="Omhoog">↑</button>
+            <button class="secondary" data-move-down="${ei}" aria-label="Omlaag">↓</button>
+            <button data-move-done="1">Klaar</button>
+          </span>`
+        : `<button class="ghost" data-ex-menu="${ei}" aria-label="Acties voor ${esc(e.name)}">•••</button>`}
       </div>
+      ${menuIndex===ei ? `<div class="ex-menu">
+          <button class="secondary" data-menu-up="${ei}">↑ Omhoog</button>
+          <button class="secondary" data-menu-down="${ei}">↓ Omlaag</button>
+          <button class="secondary" data-remove-exercise="${ei}" style="color:var(--danger)">Verwijder</button>
+        </div>` : ''}
       <table>
-        <thead><tr><th>SET</th><th>VORIGE</th><th>KG</th><th>REPS</th><th>✓</th></tr></thead>
+        <thead><tr><th>SET</th><th>VORIGE</th><th>KG</th><th>REPS</th><th>✓</th><th></th></tr></thead>
         <tbody>
         ${e.sets.map((s,si)=>`<tr class="${s.done?'done-row':''}">
           <td class="setno">${si+1}</td>
           <td class="prev">${prev[si] ? esc(prev[si].kg)+'×'+esc(prev[si].reps) : '—'}</td>
-          <td><input type="number" min="0" step="0.5" value="${s.kg}" data-kg="${ei}:${si}"></td>
-          <td><input type="number" min="0" step="1" value="${s.reps}" data-reps="${ei}:${si}"></td>
+          <td><input type="number" min="0" step="0.5" inputmode="decimal" value="${s.kg}" placeholder="${prev[si] ? esc(prev[si].kg) : 'kg'}" data-kg="${ei}:${si}">${prev[si] ? `<div class="prev-hint">vorige ${esc(prev[si].kg)}×${esc(prev[si].reps)}</div>` : ''}</td>
+          <td><input type="number" min="0" step="1" inputmode="numeric" value="${s.reps}" placeholder="${prev[si] ? esc(prev[si].reps) : 'reps'}" data-reps="${ei}:${si}"></td>
           <td><button class="check ${s.done?'done':''}" data-check="${ei}:${si}">✓</button></td>
+          <td class="del">${e.sets.length>1 ? `<button class="del-set" data-remove-set="${ei}:${si}" aria-label="Set ${si+1} verwijderen">✕</button>` : ''}</td>
         </tr>`).join('')}
         </tbody>
       </table>
@@ -293,25 +450,66 @@ function renderActive(){
   }).join('') || '<p class="empty">Nog geen oefeningen. Voeg er hieronder een toe.</p>';
 
   document.querySelectorAll('[data-kg]').forEach(inp => inp.addEventListener('change', () => {
-    const [ei,si]=inp.dataset.kg.split(':').map(Number); state.active.exercises[ei].sets[si].kg=Number(inp.value)||0; save();
+    const [ei,si]=inp.dataset.kg.split(':').map(Number);
+    state.active.exercises[ei].sets[si].kg = inp.value==='' ? '' : (Number(inp.value)||0); save();
   }));
   document.querySelectorAll('[data-reps]').forEach(inp => inp.addEventListener('change', () => {
-    const [ei,si]=inp.dataset.reps.split(':').map(Number); state.active.exercises[ei].sets[si].reps=Number(inp.value)||0; save();
+    const [ei,si]=inp.dataset.reps.split(':').map(Number);
+    state.active.exercises[ei].sets[si].reps = inp.value==='' ? '' : (Number(inp.value)||0); save();
   }));
   document.querySelectorAll('[data-check]').forEach(btn => btn.addEventListener('click', () => {
     const [ei,si]=btn.dataset.check.split(':').map(Number);
-    const set = state.active.exercises[ei].sets[si];
-    set.done = !set.done; save(); render();
-    if (set.done) { startRest(); dexSay('set'); }
+    const ex = state.active.exercises[ei];
+    const set = ex.sets[si];
+    set.done = !set.done;
+    if (set.done) {
+      const prev = previousSets(ex.name)[si];
+      if (set.kg==='' || set.kg==null) set.kg = prev ? prev.kg : 0;
+      if (set.reps==='' || set.reps==null) set.reps = prev ? prev.reps : 0;
+    }
+    save(); render();
+    if (set.done) { askNotificationPermission(); startRest(); dexSay('set'); }
   }));
   document.querySelectorAll('[data-add-set]').forEach(btn => btn.addEventListener('click', () => {
     const e = state.active.exercises[Number(btn.dataset.addSet)];
-    const last = e.sets[e.sets.length-1] || {kg:20,reps:10};
-    e.sets.push({kg:last.kg, reps:last.reps, done:false}); save(); render();
+    const last = e.sets[e.sets.length-1];
+    e.sets.push({kg: last && last.kg!=='' ? last.kg : '', reps: last && last.reps!=='' ? last.reps : '', done:false});
+    save(); render();
+  }));
+  document.querySelectorAll('[data-remove-set]').forEach(btn => btn.addEventListener('click', () => {
+    const [ei,si]=btn.dataset.removeSet.split(':').map(Number);
+    const e = state.active.exercises[ei];
+    if (e.sets.length <= 1) return;
+    e.sets.splice(si,1); save(); render();
   }));
   document.querySelectorAll('[data-remove-exercise]').forEach(btn => btn.addEventListener('click', () => {
-    state.active.exercises.splice(Number(btn.dataset.removeExercise),1); save(); render();
+    state.active.exercises.splice(Number(btn.dataset.removeExercise),1);
+    menuIndex = null; moveIndex = null; save(); render();
   }));
+  document.querySelectorAll('[data-ex-menu]').forEach(btn => btn.addEventListener('click', () => {
+    const ei = Number(btn.dataset.exMenu);
+    menuIndex = menuIndex===ei ? null : ei; moveIndex = null; render();
+  }));
+  document.querySelectorAll('[data-menu-up]').forEach(b => b.addEventListener('click', () => moveExercise(Number(b.dataset.menuUp), -1)));
+  document.querySelectorAll('[data-menu-down]').forEach(b => b.addEventListener('click', () => moveExercise(Number(b.dataset.menuDown), 1)));
+  document.querySelectorAll('[data-move-up]').forEach(b => b.addEventListener('click', () => moveExercise(Number(b.dataset.moveUp), -1)));
+  document.querySelectorAll('[data-move-down]').forEach(b => b.addEventListener('click', () => moveExercise(Number(b.dataset.moveDown), 1)));
+  document.querySelectorAll('[data-move-done]').forEach(b => b.addEventListener('click', () => { moveIndex = null; render(); }));
+  // Lang indrukken op de naam = verplaatsen
+  document.querySelectorAll('[data-longpress]').forEach(el => {
+    let timer = null;
+    const start = () => { timer = setTimeout(() => {
+      moveIndex = Number(el.dataset.longpress); menuIndex = null;
+      if (navigator.vibrate) navigator.vibrate(40);
+      render();
+    }, 450); };
+    const cancel = () => clearTimeout(timer);
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', cancel);
+    el.addEventListener('pointerleave', cancel);
+    el.addEventListener('pointercancel', cancel);
+    el.addEventListener('contextmenu', ev => ev.preventDefault());
+  });
 
   clearInterval(elapsedTimer);
   const tick = () => {
@@ -322,16 +520,16 @@ function renderActive(){
 }
 $('discardWorkout').addEventListener('click', () => {
   if (!confirm('Training annuleren? Je voortgang gaat verloren.')) return;
-  state.active = null; save(); stopRest(); render(); dexSay('discard');
+  state.active = null; moveIndex = null; menuIndex = null; save(); stopRest(); render(); dexSay('discard');
 });
 function finishWorkout() {
   const a = state.active; if (!a) return;
   const exercises = a.exercises
-    .map(e=>({ name:e.name, sets:e.sets.filter(s=>s.done) }))
+    .map(e=>({ name:e.name, sets:e.sets.filter(s=>s.done).map(s=>({kg:Number(s.kg)||0, reps:Number(s.reps)||0, done:true})) }))
     .filter(e=>e.sets.length);
   if (!exercises.length) {
     if (confirm('Je hebt nog geen sets afgevinkt. Wil je de training toch stoppen en weggooien?')) {
-      state.active = null; save(); stopRest(); render(); dexSay('discard');
+      state.active = null; moveIndex = null; menuIndex = null; save(); stopRest(); render(); dexSay('discard');
     }
     return;
   }
@@ -345,53 +543,154 @@ function finishWorkout() {
     id:a.id, name:a.name, date:a.date,
     durationSec: Math.floor((Date.now()-a.startedAt)/1000), exercises
   });
-  state.active = null; save(); stopRest(); render();
+  state.active = null; moveIndex = null; menuIndex = null; save(); stopRest(); render();
   alert('Training gestopt en opgeslagen. Lekker bezig! 💪');
   dexSay(isPr ? 'pr' : 'finish');
 }
 $('finishWorkout').addEventListener('click', finishWorkout);
 $('stopWorkout').addEventListener('click', finishWorkout);
 
-/* ---------- Exercise picker ---------- */
-$('showPicker').addEventListener('click', () => { $('pickerPanel').classList.remove('hidden'); renderPicker(''); $('exerciseSearch').focus(); });
-$('closePicker').addEventListener('click', () => $('pickerPanel').classList.add('hidden'));
+/* ---------- Exercise picker (schuifblad, sluit na elke keuze) ---------- */
+function openPicker(){
+  $('exerciseSearch').value = '';
+  $('customName').value = '';
+  renderPicker('');
+  $('pickerBackdrop').classList.remove('hidden');
+  $('pickerPanel').classList.remove('hidden');
+}
+function closePicker(){
+  $('pickerBackdrop').classList.add('hidden');
+  $('pickerPanel').classList.add('hidden');
+  $('exerciseSearch').value = '';
+  $('customName').value = '';
+}
+$('showPicker').addEventListener('click', openPicker);
+$('closePicker').addEventListener('click', closePicker);
+$('pickerBackdrop').addEventListener('click', closePicker);
 $('exerciseSearch').addEventListener('input', e => renderPicker(e.target.value));
 function renderPicker(query){
   const q = query.trim().toLowerCase();
-  const items = LIBRARY.filter(([n,m]) => !q || n.toLowerCase().includes(q) || m.toLowerCase().includes(q));
-  $('exerciseList').innerHTML = items.map(([n,m]) =>
-    `<button class="picker-item" data-pick="${esc(n)}">${esc(n)}<span>${esc(m)}</span></button>`).join('')
-    || '<p class="empty">Geen oefening gevonden.</p>';
+  const items = allExercises().filter(([n,m]) => !q || n.toLowerCase().includes(q) || m.toLowerCase().includes(q));
+  $('exerciseList').innerHTML = items.map(([n,m]) => {
+    const isCustom = state.customExercises.some(c=>c.toLowerCase()===n.toLowerCase());
+    return `<div class="picker-row">
+      <button class="picker-item" data-pick="${esc(n)}">${esc(n)}<span>${esc(m)}</span></button>
+      ${isCustom ? `<button class="danger" data-delete-custom="${esc(n)}" aria-label="Eigen oefening ${esc(n)} uit bibliotheek verwijderen">🗑</button>` : ''}
+    </div>`;
+  }).join('') || '<p class="empty">Geen oefening gevonden. Voeg hem hieronder toe als eigen oefening.</p>';
   document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => addExercise(b.dataset.pick)));
+  document.querySelectorAll('[data-delete-custom]').forEach(b => b.addEventListener('click', () => {
+    if (!confirm(`"${b.dataset.deleteCustom}" uit je bibliotheek verwijderen? Je geschiedenis en PR's blijven bewaard.`)) return;
+    state.customExercises = state.customExercises.filter(c=>c.toLowerCase()!==b.dataset.deleteCustom.toLowerCase());
+    save(); renderPicker($('exerciseSearch').value);
+  }));
 }
 function addExercise(name){
   if (!state.active) startWorkout('Training');
   state.active.exercises.push(makeExercise(name));
-  save(); $('pickerPanel').classList.add('hidden'); render();
+  save(); closePicker(); render();
   window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'});
 }
-$('addCustom').addEventListener('click', () => {
-  const name = prompt('Naam van de oefening:');
-  if (name && name.trim()) addExercise(name.trim());
-});
-
-/* ---------- Rest timer ---------- */
-let restInterval = null, restLeft = 0;
-function startRest(){
-  restLeft = state.restSec || 90;
-  $('restBar').classList.remove('hidden');
-  clearInterval(restInterval);
-  const tick = () => {
-    $('restTime').textContent = Math.floor(restLeft/60)+':'+String(restLeft%60).padStart(2,'0');
-    if (restLeft <= 0) { stopRest(); if (navigator.vibrate) navigator.vibrate([200,100,200]); dexSay('rest'); return; }
-    restLeft--;
-  };
-  tick(); restInterval = setInterval(tick, 1000);
+function addCustomExercise(){
+  const name = $('customName').value.trim();
+  if (!name) { alert('Typ eerst de naam van je oefening.'); return; }
+  const known = allExercises().find(([n])=>n.toLowerCase()===name.toLowerCase());
+  if (!known) { state.customExercises.push(name); save(); }
+  $('customName').value = '';
+  addExercise(known ? known[0] : name);
 }
-function stopRest(){ clearInterval(restInterval); $('restBar').classList.add('hidden'); }
+$('addCustom').addEventListener('click', addCustomExercise);
+$('customName').addEventListener('keydown', e => { if (e.key==='Enter') addCustomExercise(); });
+
+/* ---------- Rusttimer op eindtijd (loopt door buiten de app) ---------- */
+let restInterval = null, restNotified = false;
+function askNotificationPermission(){
+  try {
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  } catch {}
+}
+function notifyRestDone(){
+  const title = 'Rust voorbij 💪';
+  const body = 'Tijd voor je volgende set.';
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(reg => reg.showNotification(title, { body, tag:'rusttimer' })).catch(()=>{ try{ new Notification(title,{body}); }catch{} });
+      } else {
+        new Notification(title, { body });
+      }
+    }
+  } catch {}
+}
+function beep(){
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.15, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.22);
+    });
+  } catch {}
+}
+function restDone(){
+  clearInterval(restInterval);
+  state.restEndsAt = null; save();
+  $('restBar').classList.remove('hidden');
+  $('restBar').classList.add('done');
+  $('restLabel').textContent = 'Rust voorbij!';
+  $('restTime').textContent = '0:00';
+  $('restSkip').textContent = 'Sluiten';
+  if (navigator.vibrate) navigator.vibrate([200,100,200]);
+  beep();
+  if (!restNotified) { restNotified = true; notifyRestDone(); }
+  if (typeof dexSay === 'function') dexSay('rest');
+}
+function tickRest(){
+  if (!state.restEndsAt) return;
+  const left = Math.ceil((state.restEndsAt - Date.now())/1000);
+  if (left <= 0) { restDone(); return; }
+  $('restLabel').textContent = 'Rusttimer';
+  $('restSkip').textContent = 'Overslaan';
+  $('restBar').classList.remove('done');
+  $('restBar').classList.remove('hidden');
+  $('restTime').textContent = Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+}
+function startRest(){
+  state.restEndsAt = Date.now() + (state.restSec || 90) * 1000;
+  restNotified = false;
+  save();
+  clearInterval(restInterval);
+  tickRest();
+  restInterval = setInterval(tickRest, 250);
+}
+function stopRest(){
+  clearInterval(restInterval);
+  state.restEndsAt = null; save();
+  $('restBar').classList.add('hidden');
+  $('restBar').classList.remove('done');
+}
 $('restSkip').addEventListener('click', stopRest);
-$('restPlus').addEventListener('click', () => { restLeft += 15; state.restSec = (state.restSec||90)+15; save(); });
-$('restMinus').addEventListener('click', () => { restLeft = Math.max(0, restLeft-15); state.restSec = Math.max(15,(state.restSec||90)-15); save(); });
+$('restPlus').addEventListener('click', () => {
+  state.restSec = (state.restSec||90)+15;
+  if (state.restEndsAt) state.restEndsAt += 15000;
+  save(); tickRest();
+});
+$('restMinus').addEventListener('click', () => {
+  state.restSec = Math.max(15,(state.restSec||90)-15);
+  if (state.restEndsAt) state.restEndsAt = Math.max(Date.now(), state.restEndsAt - 15000);
+  save(); tickRest();
+});
+// Terug in de app: timer klopt meteen weer, ook als hij ondertussen afliep.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.restEndsAt) tickRest();
+});
+// Timer hervatten na herladen / app opnieuw openen
+if (state.restEndsAt) {
+  if (state.restEndsAt > Date.now()) { restInterval = setInterval(tickRest, 250); tickRest(); }
+  else { restNotified = true; restDone(); }
+}
 
 /* ---------- History & stats ---------- */
 function renderHistory(){
@@ -435,6 +734,37 @@ function render(){
 }
 render();
 
+/* ---------- Export / import ---------- */
+$('exportData').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'fitness-tracker-backup.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$('importData').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  file.text().then(text => {
+    try {
+      const data = JSON.parse(text);
+      if (!data || !Array.isArray(data.workouts)) throw new Error('ongeldig');
+      if (!confirm('Back-up importeren? Je huidige data wordt vervangen.')) return;
+      state = ensureShape(data); save(); render();
+      alert('Back-up geïmporteerd.');
+    } catch { alert('Dit bestand kon ik niet lezen als fitness-back-up.'); }
+    e.target.value = '';
+  });
+});
+
+/* ---------- Service worker (offline + notificaties) ---------- */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+</script>
+<script>
 /* ---------- Dex easter egg (niet verbonden, puur voor de leuk) ---------- */
 var DEX_QUOTES = {
   general: [
