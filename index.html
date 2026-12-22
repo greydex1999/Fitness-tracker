@@ -159,6 +159,16 @@
     <p class="sub">Persoonlijke records per oefening.</p>
     <div class="card"><h2>PR's</h2><div id="prList"></div><p class="empty" id="prEmpty">Nog geen records. Log eerst een training.</p></div>
     <div class="card">
+      <h2>Meldingen rusttimer</h2>
+      <p class="meta" id="notifStatus">Meldingenstatus laden…</p>
+      <div class="row-actions">
+        <button class="secondary" id="enableNotifications">Meldingen aanzetten</button>
+        <button class="secondary" id="testNotification">Test melding</button>
+      </div>
+      <p class="meta" id="notifFeedback"></p>
+      <p class="meta">Meldingen werken alleen via de app op je beginscherm, niet via een Safari-tabblad. Zet ze ook aan in iPhone-instellingen → Meldingen → Fitness Tracker. Sluit iOS de app helemaal af, dan kan de melding pas komen als je de app weer opent. Laat de app tijdens je rust daarom open of op de achtergrond staan, dan is de kans het grootst dat hij op tijd komt.</p>
+    </div>
+    <div class="card">
       <h2>Back-up</h2>
       <p class="meta">Je data staat alleen op deze telefoon. Exporteer af en toe een back-up, of stuur hem naar Dex in de chat.</p>
       <div class="row-actions">
@@ -168,7 +178,7 @@
       <input type="file" id="importFile" accept="application/json" class="hidden">
     </div>
   </section>
-  <p class="version">Versie 4 · 20 december 2026</p>
+  <p class="version">Versie 5 · 22 december 2026</p>
 </main>
 
 <!-- Oefening kiezen: schuifblad dat na elke keuze sluit -->
@@ -602,20 +612,66 @@ function addCustomExercise(){
 $('addCustom').addEventListener('click', addCustomExercise);
 $('customName').addEventListener('keydown', e => { if (e.key==='Enter') addCustomExercise(); });
 
-/* ---------- Rusttimer op eindtijd (loopt door buiten de app) ---------- */
-let restInterval = null, restNotified = false;
-function askNotificationPermission(){
+/* ---------- Rusttimer op eindtijd + melding via service worker ---------- */
+let restInterval = null, restNotified = false, wakeLock = null, audioCtx = null;
+function notificationPermission(){
+  return ('Notification' in window) ? Notification.permission : 'unsupported';
+}
+function renderNotificationStatus(){
+  const el = $('notifStatus'); if (!el) return;
+  const perm = notificationPermission();
+  el.textContent = perm === 'granted' ? '✅ Meldingen staan aan. Tik op Test melding om te controleren of hij aankomt.'
+    : perm === 'denied' ? '🔕 Meldingen staan uit of zijn geweigerd. Zet ze aan in iPhone-instellingen → Meldingen → Fitness Tracker.'
+    : perm === 'default' ? '🔔 Meldingen zijn nog niet aangezet. Tik op Meldingen aanzetten en kies Toestaan.'
+    : '🔕 Deze browser ondersteunt geen meldingen. Open de app via je beginscherm.';
+  $('enableNotifications').style.display = perm === 'granted' ? 'none' : '';
+}
+async function askNotificationPermission(){
   try {
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+    if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+  } catch {}
+  renderNotificationStatus();
+  return notificationPermission();
+}
+async function swPost(message){
+  try {
+    if (!('serviceWorker' in navigator)) return false;
+    const reg = await navigator.serviceWorker.ready;
+    const target = reg.active || navigator.serviceWorker.controller;
+    if (target) { target.postMessage(message); return true; }
+  } catch {}
+  return false;
+}
+function scheduleSwNotification(){
+  if (!state.restEndsAt || notificationPermission() !== 'granted') return;
+  swPost({ type:'SCHEDULE_REST', endsAt: state.restEndsAt, title:'Rust voorbij 💪', body:'Tijd voor je volgende set.' });
+}
+function cancelSwNotification(){ swPost({ type:'CANCEL_REST' }); }
+async function requestWakeLock(){
+  try {
+    if ('wakeLock' in navigator && !wakeLock && state.restEndsAt && !document.hidden) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch { wakeLock = null; }
+}
+async function releaseWakeLock(){
+  try { if (wakeLock) await wakeLock.release(); } catch {}
+  wakeLock = null;
+}
+function unlockAudio(){
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
   } catch {}
 }
 function notifyRestDone(){
   const title = 'Rust voorbij 💪';
   const body = 'Tijd voor je volgende set.';
   try {
-    if ('Notification' in window && Notification.permission === 'granted') {
+    if (notificationPermission() === 'granted') {
       if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-        navigator.serviceWorker.ready.then(reg => reg.showNotification(title, { body, tag:'rusttimer' })).catch(()=>{ try{ new Notification(title,{body}); }catch{} });
+        navigator.serviceWorker.ready.then(reg => reg.showNotification(title, { body, tag:'rusttimer', icon:'icon.svg', vibrate:[200,100,200] })).catch(()=>{ try{ new Notification(title,{body}); }catch{} });
       } else {
         new Notification(title, { body });
       }
@@ -624,19 +680,21 @@ function notifyRestDone(){
 }
 function beep(){
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.25].forEach(t => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.15, ctx.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2);
-      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.22);
+    unlockAudio();
+    if (!audioCtx) return;
+    [0, 0.25, 0.5].forEach(t => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.15, audioCtx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t + 0.2);
+      o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.22);
     });
   } catch {}
 }
 function restDone(){
   clearInterval(restInterval);
   state.restEndsAt = null; save();
+  cancelSwNotification(); releaseWakeLock();
   $('restBar').classList.remove('hidden');
   $('restBar').classList.add('done');
   $('restLabel').textContent = 'Rust voorbij!';
@@ -658,16 +716,20 @@ function tickRest(){
   $('restTime').textContent = Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
 }
 function startRest(){
+  unlockAudio();
   state.restEndsAt = Date.now() + (state.restSec || 90) * 1000;
   restNotified = false;
   save();
   clearInterval(restInterval);
   tickRest();
   restInterval = setInterval(tickRest, 250);
+  scheduleSwNotification();
+  requestWakeLock();
 }
 function stopRest(){
   clearInterval(restInterval);
   state.restEndsAt = null; save();
+  cancelSwNotification(); releaseWakeLock();
   $('restBar').classList.add('hidden');
   $('restBar').classList.remove('done');
 }
@@ -675,22 +737,45 @@ $('restSkip').addEventListener('click', stopRest);
 $('restPlus').addEventListener('click', () => {
   state.restSec = (state.restSec||90)+15;
   if (state.restEndsAt) state.restEndsAt += 15000;
-  save(); tickRest();
+  save(); tickRest(); scheduleSwNotification();
 });
 $('restMinus').addEventListener('click', () => {
   state.restSec = Math.max(15,(state.restSec||90)-15);
   if (state.restEndsAt) state.restEndsAt = Math.max(Date.now(), state.restEndsAt - 15000);
-  save(); tickRest();
+  save(); tickRest(); scheduleSwNotification();
 });
+$('enableNotifications').addEventListener('click', async () => {
+  const perm = await askNotificationPermission();
+  $('notifFeedback').textContent = perm === 'granted'
+    ? 'Meldingen staan aan. Tik nu op Test melding.'
+    : 'Nog niet toegestaan. Zet meldingen aan in iPhone-instellingen → Meldingen → Fitness Tracker.';
+  if (perm === 'granted') scheduleSwNotification();
+});
+$('testNotification').addEventListener('click', async () => {
+  const perm = notificationPermission() === 'default' ? await askNotificationPermission() : notificationPermission();
+  if (perm !== 'granted') {
+    $('notifFeedback').textContent = 'Test kan niet: meldingen staan niet aan. Zet ze aan in iPhone-instellingen → Meldingen → Fitness Tracker.';
+    renderNotificationStatus(); return;
+  }
+  const sent = await swPost({ type:'TEST_NOTIFICATION', title:'Test melding 💪', body:'Zo ziet je rusttimer-melding eruit.' });
+  if (!sent) notifyRestDone();
+  $('notifFeedback').textContent = 'Test verstuurd. Zie je geen melding, check iPhone-instellingen → Meldingen → Fitness Tracker en open de app via je beginscherm.';
+});
+// Naar achtergrond: zorg dat de service worker de melding heeft.
 // Terug in de app: timer klopt meteen weer, ook als hij ondertussen afliep.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && state.restEndsAt) tickRest();
+  if (!state.restEndsAt) return;
+  if (document.hidden) scheduleSwNotification();
+  else { tickRest(); requestWakeLock(); }
 });
 // Timer hervatten na herladen / app opnieuw openen
 if (state.restEndsAt) {
-  if (state.restEndsAt > Date.now()) { restInterval = setInterval(tickRest, 250); tickRest(); }
-  else { restNotified = true; restDone(); }
+  if (state.restEndsAt > Date.now()) {
+    restInterval = setInterval(tickRest, 250); tickRest();
+    scheduleSwNotification(); requestWakeLock();
+  } else { restNotified = true; restDone(); }
 }
+renderNotificationStatus();
 
 /* ---------- History & stats ---------- */
 function renderHistory(){
@@ -730,7 +815,7 @@ function renderStatsBar(){
 }
 function render(){
   $('todayLabel').textContent = new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
-  renderStatsBar(); renderRoutines(); renderActive(); renderHistory(); renderStats();
+  renderStatsBar(); renderRoutines(); renderActive(); renderHistory(); renderStats(); renderNotificationStatus();
 }
 render();
 
@@ -760,7 +845,7 @@ $('importFile').addEventListener('change', e => {
 
 /* ---------- Service worker (offline + notificaties) ---------- */
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.register('sw.js').then(()=>{ scheduleSwNotification(); renderNotificationStatus(); }).catch(()=>{});
 }
 
 </script>

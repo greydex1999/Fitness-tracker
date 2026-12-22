@@ -1,4 +1,4 @@
-const CACHE = 'fitness-tracker-v4';
+const CACHE = 'fitness-tracker-v5';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', event => {
@@ -27,6 +27,40 @@ self.addEventListener('fetch', event => {
       })
       .catch(() => caches.match(event.request).then(hit => hit || caches.match('index.html')))
   );
+});
+
+/* Rusttimer-melding plannen vanuit de pagina.
+   De pagina stuurt de eindtijd; deze worker zet zijn eigen timer en toont
+   de melding, ook als de pagina op de achtergrond staat. iOS kan deze
+   worker alsnog stoppen als de app volledig wordt afgesloten; dan komt
+   de melding pas bij heropenen vanuit de pagina zelf. */
+let restTimer = null;
+function clearRestTimer() {
+  if (restTimer !== null) { clearTimeout(restTimer); restTimer = null; }
+}
+function showRestNotification(title, body) {
+  return self.registration.showNotification(title || 'Rust voorbij 💪', {
+    body: body || 'Tijd voor je volgende set.',
+    tag: 'rusttimer',
+    icon: 'icon.svg',
+    vibrate: [200, 100, 200],
+    renotify: true
+  });
+}
+self.addEventListener('message', event => {
+  const data = event.data || {};
+  if (data.type === 'SCHEDULE_REST') {
+    clearRestTimer();
+    const delay = Math.max(0, Number(data.endsAt) - Date.now());
+    restTimer = setTimeout(() => {
+      restTimer = null;
+      showRestNotification(data.title, data.body);
+    }, delay);
+  } else if (data.type === 'CANCEL_REST') {
+    clearRestTimer();
+  } else if (data.type === 'TEST_NOTIFICATION') {
+    showRestNotification(data.title, data.body);
+  }
 });
 
 self.addEventListener('notificationclick', event => {
