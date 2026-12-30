@@ -171,7 +171,7 @@
     <div class="level-card" id="levelCardStats"></div>
     <div class="card"><h2>🎯 Quests</h2><div id="questList"></div>
       <p class="meta">Quests vernieuwen zichzelf eindeloos: elke dag en elke week opnieuw, en de PR-quest komt terug zodra je hem haalt. XP wordt automatisch berekend uit je trainingen, dus oude trainingen tellen meteen mee.</p>
-      <p class="meta"><strong>Zo verdien je XP:</strong> 5 XP per afgevinkte set, 30 XP per afgeronde training, 5 XP per 1.000 kg volume (max 40). Extra gewicht t.o.v. vorige keer: 8 XP per +2,5 kg. Extra reps op hetzelfde gewicht: 6 XP per rep. PR's geven grote bonussen: gewichts-PR, reps-PR en 1RM-PR, groter als de sprong groter is. Een nieuwe oefening ontdekken geeft 10 XP, maar telt nog niet als PR.</p>
+      <p class="meta"><strong>Zo verdien je XP:</strong> 3 XP per afgevinkte set, 20 XP per afgeronde training, 3 XP per 1.000 kg volume (max 25). Extra gewicht t.o.v. vorige keer: 5 XP per +2,5 kg. Extra reps op hetzelfde gewicht: 4 XP per rep. PR-bonussen (gewichts-PR, reps-PR en 1RM-PR) tellen pas mee vanaf level 10, als de beginner gains weg zijn; daarvoor zie je je PR wel, maar krijg je er nog geen bonus-XP voor. Een nieuwe oefening ontdekken geeft 5 XP, maar telt nog niet als PR. Levelen gaat bewust langzaam: dit spel speel je nooit uit.</p>
     </div>
     <div class="card"><h2>PR's</h2><div id="prList"></div><p class="empty" id="prEmpty">Nog geen records. Log eerst een training.</p></div>
     <div class="card">
@@ -194,7 +194,7 @@
       <input type="file" id="importFile" accept="application/json" class="hidden">
     </div>
   </section>
-  <p class="version">Versie 6 · 30 december 2026</p>
+  <p class="version">Versie 7 · 30 december 2026</p>
 </main>
 
 <!-- Oefening kiezen: schuifblad dat na elke keuze sluit -->
@@ -573,6 +573,7 @@ function finishWorkout() {
   if (earned.volume) lines.push(`· Volume: +${earned.volume} XP`);
   if (earned.improvement) lines.push(`· Verbetering (extra gewicht/reps): +${earned.improvement} XP`);
   if (earned.pr) lines.push(`· PR-bonus${earned.prNames.length?' ('+earned.prNames.join(', ')+')':''}: +${earned.pr} XP`);
+  else if (earned.prNames && earned.prNames.length) lines.push(`🏆 PR gehaald (${earned.prNames.join(', ')})! Bonus-XP telt vanaf level 10 mee, beginner gains eerst wegwerken.`);
   if (earned.discovery) lines.push(`· Nieuwe oefening ontdekt: +${earned.discovery} XP`);
   if (earned.quest) lines.push(`· Quests gehaald: +${earned.quest} XP`);
   lines.push('', `Level ${after.level} · ${after.rank}`,
@@ -817,7 +818,7 @@ const RANKS = [
   [63,'Kracht die de zwaartekracht negeert'],[72,'Legende der Legendes'],
   [85,'ALMACHTIGE SPIERKEIZER VAN HET UNIVERSUM 👑🌌']
 ];
-const xpForLevel = L => L<=1 ? 0 : Math.round(50*Math.pow(L-1,1.6));
+const xpForLevel = L => L<=1 ? 0 : Math.round(80*Math.pow(L-1,1.55));
 function levelFromXp(xp){
   let L=1; while (xpForLevel(L+1) <= xp) L++;
   const cur=xpForLevel(L), next=xpForLevel(L+1);
@@ -853,6 +854,8 @@ function computeGame(workouts){
   let weeksSeen=0; const seenWeeks=new Set();
   const perWorkout={}; let totalXp=0;
   for (const w of sorted){
+    const levelBefore=levelFromXp(totalXp).level; // PR-bonus telt pas vanaf level 10 (beginner gains weg)
+    const prCounts=levelBefore>=10;
     const wk=weekKeyOf(w.date);
     if (!seenWeeks.has(wk)){ seenWeeks.add(wk); weeksSeen++;
       weekVolGoal[wk]=6000+500*Math.min(20,weeksSeen-1); }
@@ -869,22 +872,22 @@ function computeGame(workouts){
       const curEst=Math.max(...done.map(est1rm));
       const prev=exState[key];
       if (!prev){
-        discovery+=10;
+        discovery+=5;
       } else {
         let imp=0, prXp=0;
         // Verbetering t.o.v. vorige keer dezelfde oefening
-        if (curMaxKg>prev.lastMaxKg) imp+=Math.min(40, Math.round((curMaxKg-prev.lastMaxKg)/2.5)*8);
+        if (curMaxKg>prev.lastMaxKg) imp+=Math.min(25, Math.round((curMaxKg-prev.lastMaxKg)/2.5)*5);
         if (curMaxKg===prev.lastMaxKg && curRepsAtMax>prev.lastRepsAtMax)
-          imp+=Math.min(30,(curRepsAtMax-prev.lastRepsAtMax)*6);
-        improvement+=Math.min(50,imp);
+          imp+=Math.min(20,(curRepsAtMax-prev.lastRepsAtMax)*4);
+        improvement+=Math.min(35,imp);
         // PR-bonussen t.o.v. alle historie
         let isPr=false;
-        if (curMaxKg>prev.maxKg){ prXp+=25+Math.min(50,Math.round((curMaxKg-prev.maxKg)/2.5)*5); isPr=true; }
+        if (curMaxKg>prev.maxKg){ prXp+=15+Math.min(30,Math.round((curMaxKg-prev.maxKg)/2.5)*3); isPr=true; }
         if (curMaxKg>=prev.maxKg && curRepsAtMax>prev.repsAtMax){
-          prXp+=20+Math.min(25,(curRepsAtMax-prev.repsAtMax)*5); isPr=true; }
+          prXp+=12+Math.min(15,(curRepsAtMax-prev.repsAtMax)*3); isPr=true; }
         if (curEst>prev.bestEst && prev.bestEst>0){
-          prXp+=30+Math.min(60,Math.round((curEst-prev.bestEst)/prev.bestEst*500)); isPr=true; }
-        pr+=Math.min(100,prXp);
+          prXp+=18+Math.min(35,Math.round((curEst-prev.bestEst)/prev.bestEst*300)); isPr=true; }
+        pr+=Math.min(60,prXp);
         if (isPr) prNames.push(e.name);
       }
       exState[key]={
@@ -895,23 +898,24 @@ function computeGame(workouts){
         lastMaxKg:curMaxKg, lastRepsAtMax:curRepsAtMax
       };
     }
-    improvement=Math.min(120,improvement);
-    pr=Math.min(200,pr);
-    discovery=Math.min(30,discovery);
-    const base=Math.min(sets,30)*5 + 30;
-    const volumeXp=Math.min(40, Math.floor(volume/1000)*5);
+    improvement=Math.min(80,improvement);
+    pr=Math.min(120,pr);
+    discovery=Math.min(15,discovery);
+    const base=Math.min(sets,25)*3 + 20;
+    const volumeXp=Math.min(25, Math.floor(volume/1000)*3);
     // Quests: XP gaat naar de training die de quest afrondt
     let quest=0;
     daySets[w.date]=(daySets[w.date]||0)+sets;
-    if (!dayQuestDone[w.date]){ dayQuestDone[w.date]=true; quest+=40; }
-    if (daySets[w.date]>=15 && !dayQuestDone[w.date+':sets']){ dayQuestDone[w.date+':sets']=true; quest+=30; }
+    if (!dayQuestDone[w.date]){ dayQuestDone[w.date]=true; quest+=15; }
+    if (daySets[w.date]>=15 && !dayQuestDone[w.date+':sets']){ dayQuestDone[w.date+':sets']=true; quest+=10; }
     weekCount[wk]=(weekCount[wk]||0)+1;
     weekVol[wk]=(weekVol[wk]||0)+volume;
-    if (weekCount[wk]>=3 && !weekQuestDone[wk]){ weekQuestDone[wk]=true; quest+=100; }
-    if (weekVol[wk]>=weekVolGoal[wk] && !weekQuestDone[wk+':vol']){ weekQuestDone[wk+':vol']=true; quest+=80; }
-    if (prNames.length) quest+=50;
-    const total=base+volumeXp+improvement+pr+discovery+quest;
-    perWorkout[w.id]={base,volume:volumeXp,improvement,pr,discovery,quest,total,prNames,sets};
+    if (weekCount[wk]>=3 && !weekQuestDone[wk]){ weekQuestDone[wk]=true; quest+=50; }
+    if (weekVol[wk]>=weekVolGoal[wk] && !weekQuestDone[wk+':vol']){ weekQuestDone[wk+':vol']=true; quest+=40; }
+    if (prNames.length && prCounts) quest+=30;
+    const prEarned=prCounts?pr:0;
+    const total=base+volumeXp+improvement+prEarned+discovery+quest;
+    perWorkout[w.id]={base,volume:volumeXp,improvement,pr:prEarned,prLocked:prCounts?0:pr,prCounts,levelBefore,discovery,quest,total,prNames,sets};
     totalXp+=total;
   }
   const lvl=levelFromXp(totalXp);
@@ -921,11 +925,11 @@ function computeGame(workouts){
   const thisWeek=weekKeyOf(today);
   const goal=weekVolGoal[thisWeek]||(6000+500*Math.min(20,seenWeeks.size));
   const quests=[
-    {name:'Dagquest: log vandaag een training', progress:dayQuestDone[today]?1:0, goal:1, xp:40},
-    {name:'Dagquest: haal 15 sets vandaag', progress:Math.min(15,daySets[today]||0), goal:15, xp:30},
-    {name:'Weekquest: train 3 keer deze week', progress:Math.min(3,weekCount[thisWeek]||0), goal:3, xp:100},
-    {name:'Weekquest: til '+fmt(goal)+' kg volume deze week', progress:Math.min(goal,Math.round(weekVol[thisWeek]||0)), goal, xp:80},
-    {name:'PR-quest: breek een PR in je volgende training', progress:0, goal:1, xp:50}
+    {name:'Dagquest: log vandaag een training', progress:dayQuestDone[today]?1:0, goal:1, xp:15},
+    {name:'Dagquest: haal 15 sets vandaag', progress:Math.min(15,daySets[today]||0), goal:15, xp:10},
+    {name:'Weekquest: train 3 keer deze week', progress:Math.min(3,weekCount[thisWeek]||0), goal:3, xp:50},
+    {name:'Weekquest: til '+fmt(goal)+' kg volume deze week', progress:Math.min(goal,Math.round(weekVol[thisWeek]||0)), goal, xp:40},
+    {name:'PR-quest: breek een PR in je volgende training'+(lvl.level<10?' (bonus-XP telt vanaf level 10)':''), progress:0, goal:1, xp:30}
   ];
   return { totalXp, ...lvl, rank, nextRank, perWorkout, quests };
 }
