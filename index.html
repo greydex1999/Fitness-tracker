@@ -89,6 +89,16 @@
   .empty{color:var(--muted)}
   .row-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .version{color:var(--muted);font-size:12px;text-align:center;margin-top:22px}
+  .level-card{background:linear-gradient(135deg,#173d2a,#151a20 65%);border:1px solid var(--accent);border-radius:16px;padding:16px;margin-bottom:14px}
+  .level-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .level-num{font-size:30px;font-weight:900;line-height:1}
+  .rank-name{font-size:17px;font-weight:800;color:var(--accent-bright);margin-top:4px}
+  .xp-total{text-align:right;font-weight:800;white-space:nowrap}
+  .xp-bar{height:14px;background:#0d1015;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 6px}
+  .xp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-bright));border-radius:999px;transition:width .4s}
+  .quest{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .quest:last-child{border-bottom:0}
+  .quest .done{color:var(--accent-bright);font-weight:800}
 
   /* Dex easter egg */
   .dex-wrap{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;width:54px;height:54px}
@@ -109,6 +119,7 @@
   <section id="tab-workout">
     <h1>Workout</h1>
     <p class="sub" id="todayLabel"></p>
+    <div class="level-card" id="levelCard"></div>
     <div class="grid">
       <div class="stat-card"><div class="stat" id="totalWorkouts">0</div><div class="label">trainingen</div></div>
       <div class="stat-card"><div class="stat" id="weekWorkouts">0</div><div class="label">deze week</div></div>
@@ -157,6 +168,11 @@
   <section id="tab-stats" class="hidden">
     <h1>Statistieken</h1>
     <p class="sub">Persoonlijke records per oefening.</p>
+    <div class="level-card" id="levelCardStats"></div>
+    <div class="card"><h2>🎯 Quests</h2><div id="questList"></div>
+      <p class="meta">Quests vernieuwen zichzelf eindeloos: elke dag en elke week opnieuw, en de PR-quest komt terug zodra je hem haalt. XP wordt automatisch berekend uit je trainingen, dus oude trainingen tellen meteen mee.</p>
+      <p class="meta"><strong>Zo verdien je XP:</strong> 5 XP per afgevinkte set, 30 XP per afgeronde training, 5 XP per 1.000 kg volume (max 40). Extra gewicht t.o.v. vorige keer: 8 XP per +2,5 kg. Extra reps op hetzelfde gewicht: 6 XP per rep. PR's geven grote bonussen: gewichts-PR, reps-PR en 1RM-PR, groter als de sprong groter is. Een nieuwe oefening ontdekken geeft 10 XP, maar telt nog niet als PR.</p>
+    </div>
     <div class="card"><h2>PR's</h2><div id="prList"></div><p class="empty" id="prEmpty">Nog geen records. Log eerst een training.</p></div>
     <div class="card">
       <h2>Meldingen rusttimer</h2>
@@ -178,7 +194,7 @@
       <input type="file" id="importFile" accept="application/json" class="hidden">
     </div>
   </section>
-  <p class="version">Versie 5 · 22 december 2026</p>
+  <p class="version">Versie 6 · 30 december 2026</p>
 </main>
 
 <!-- Oefening kiezen: schuifblad dat na elke keuze sluit -->
@@ -543,19 +559,29 @@ function finishWorkout() {
     }
     return;
   }
-  const prevPr = {};
-  for (const w of state.workouts) for (const e of w.exercises) for (const s of e.sets) {
-    const est = s.kg * (1 + s.reps/30);
-    if (!prevPr[e.name] || est > prevPr[e.name]) prevPr[e.name] = est;
-  }
-  const isPr = exercises.some(e => prevPr[e.name] && e.sets.some(s => s.kg * (1 + s.reps/30) > prevPr[e.name]));
+  const before = computeGame(state.workouts);
   state.workouts.push({
     id:a.id, name:a.name, date:a.date,
     durationSec: Math.floor((Date.now()-a.startedAt)/1000), exercises
   });
   state.active = null; moveIndex = null; menuIndex = null; save(); stopRest(); render();
-  alert('Training gestopt en opgeslagen. Lekker bezig! 💪');
-  dexSay(isPr ? 'pr' : 'finish');
+  const after = computeGame(state.workouts);
+  const earned = after.perWorkout[a.id] || {base:0,volume:0,improvement:0,pr:0,discovery:0,quest:0,total:0,prNames:[]};
+  const lines = ['Training opgeslagen. Lekker bezig! 💪','',
+    `⭐ +${earned.total} XP verdiend`,
+    `· Sets + afronden: +${earned.base} XP`];
+  if (earned.volume) lines.push(`· Volume: +${earned.volume} XP`);
+  if (earned.improvement) lines.push(`· Verbetering (extra gewicht/reps): +${earned.improvement} XP`);
+  if (earned.pr) lines.push(`· PR-bonus${earned.prNames.length?' ('+earned.prNames.join(', ')+')':''}: +${earned.pr} XP`);
+  if (earned.discovery) lines.push(`· Nieuwe oefening ontdekt: +${earned.discovery} XP`);
+  if (earned.quest) lines.push(`· Quests gehaald: +${earned.quest} XP`);
+  lines.push('', `Level ${after.level} · ${after.rank}`,
+    `Nog ${fmt(after.toNext)} XP tot level ${after.level+1} · totaal ${fmt(after.totalXp)} XP`);
+  if (after.level > before.level) lines.splice(2,0,`🎉 LEVEL UP! Je bent nu level ${after.level}: ${after.rank}`,'');
+  alert(lines.join('\n'));
+  if (after.level > before.level) dexSay('levelUp', true);
+  else if (earned.pr) dexSay('prXp', true);
+  else dexSay('finish');
 }
 $('finishWorkout').addEventListener('click', finishWorkout);
 $('stopWorkout').addEventListener('click', finishWorkout);
@@ -777,8 +803,154 @@ if (state.restEndsAt) {
 }
 renderNotificationStatus();
 
+
+/* ---------- Gamification: eindeloze levels, rangen, quests ----------
+   XP wordt altijd opnieuw afgeleid uit de workout-geschiedenis.
+   Geen aparte XP-opslag, dus verwijderen/importeren kan nooit desyncen
+   en bestaande trainingen tellen meteen mee. */
+const RANKS = [
+  [1,'Sofa-aardappel met potentie 🥔'],[3,'Gym-toerist'],[5,'Apparaat-aanraker'],
+  [7,'Zweetbandje zonder zweet'],[9,'Kipfilet-verzamelaar'],[12,'Spiegel-checker'],
+  [15,'IJzervreter in opleiding'],[18,'Bankdruk-baas'],[22,'Legday-overlever'],
+  [26,'Beest'],[31,'Titan'],[36,'Spierbundel met een missie'],[42,'De Vrees van de Halters'],
+  [48,'Half God, Half Proteïneshake'],[55,'Olympus-bewoner'],
+  [63,'Kracht die de zwaartekracht negeert'],[72,'Legende der Legendes'],
+  [85,'ALMACHTIGE SPIERKEIZER VAN HET UNIVERSUM 👑🌌']
+];
+const xpForLevel = L => L<=1 ? 0 : Math.round(50*Math.pow(L-1,1.6));
+function levelFromXp(xp){
+  let L=1; while (xpForLevel(L+1) <= xp) L++;
+  const cur=xpForLevel(L), next=xpForLevel(L+1);
+  return { level:L, intoLevel:xp-cur, levelSpan:next-cur, toNext:next-xp,
+           pct: Math.min(100, Math.round((xp-cur)/(next-cur)*100)) };
+}
+function rankForLevel(L){
+  let rank=RANKS[0][1], nextRank=null;
+  for (const [min,name] of RANKS){
+    if (L>=min) rank=name;
+    else { nextRank={level:min,name}; break; }
+  }
+  if (L>=85){
+    const stars=Math.floor((L-85)/25);
+    if (stars>0) rank += ' ★'+stars+' (Prestige)';
+    nextRank={ level:85+(stars+1)*25, name:'ALMACHTIGE SPIERKEIZER VAN HET UNIVERSUM 👑🌌 ★'+(stars+1)+' (Prestige)' };
+  }
+  return { rank, nextRank };
+}
+const capKg = kg => Math.max(0, Math.min(500, Number(kg)||0));
+const capReps = r => Math.max(0, Math.min(50, Number(r)||0));
+const est1rm = s => capKg(s.kg) * (1 + capReps(s.reps)/30);
+function weekKeyOf(dateStr){
+  const d=new Date(dateStr+'T00:00:00'); const day=(d.getDay()+6)%7;
+  d.setDate(d.getDate()-day);
+  return d.toISOString().slice(0,10);
+}
+function computeGame(workouts){
+  const sorted=[...workouts].map((w,i)=>({w,i}))
+    .sort((a,b)=> a.w.date<b.w.date?-1 : a.w.date>b.w.date?1 : a.i-b.i).map(x=>x.w);
+  const exState={};           // per oefening: historie vóór huidige training
+  const daySets={}, dayQuestDone={}, weekCount={}, weekVol={}, weekQuestDone={}, weekVolGoal={};
+  let weeksSeen=0; const seenWeeks=new Set();
+  const perWorkout={}; let totalXp=0;
+  for (const w of sorted){
+    const wk=weekKeyOf(w.date);
+    if (!seenWeeks.has(wk)){ seenWeeks.add(wk); weeksSeen++;
+      weekVolGoal[wk]=6000+500*Math.min(20,weeksSeen-1); }
+    let sets=0, volume=0, improvement=0, pr=0, discovery=0;
+    const prNames=[];
+    for (const e of w.exercises){
+      const done=e.sets.filter(s=>s.done);
+      if (!done.length) continue;
+      sets+=done.length;
+      volume+=done.reduce((a,s)=>a+capKg(s.kg)*capReps(s.reps),0);
+      const key=e.name.toLowerCase();
+      const curMaxKg=Math.max(...done.map(s=>capKg(s.kg)));
+      const curRepsAtMax=Math.max(...done.filter(s=>capKg(s.kg)===curMaxKg).map(s=>capReps(s.reps)));
+      const curEst=Math.max(...done.map(est1rm));
+      const prev=exState[key];
+      if (!prev){
+        discovery+=10;
+      } else {
+        let imp=0, prXp=0;
+        // Verbetering t.o.v. vorige keer dezelfde oefening
+        if (curMaxKg>prev.lastMaxKg) imp+=Math.min(40, Math.round((curMaxKg-prev.lastMaxKg)/2.5)*8);
+        if (curMaxKg===prev.lastMaxKg && curRepsAtMax>prev.lastRepsAtMax)
+          imp+=Math.min(30,(curRepsAtMax-prev.lastRepsAtMax)*6);
+        improvement+=Math.min(50,imp);
+        // PR-bonussen t.o.v. alle historie
+        let isPr=false;
+        if (curMaxKg>prev.maxKg){ prXp+=25+Math.min(50,Math.round((curMaxKg-prev.maxKg)/2.5)*5); isPr=true; }
+        if (curMaxKg>=prev.maxKg && curRepsAtMax>prev.repsAtMax){
+          prXp+=20+Math.min(25,(curRepsAtMax-prev.repsAtMax)*5); isPr=true; }
+        if (curEst>prev.bestEst && prev.bestEst>0){
+          prXp+=30+Math.min(60,Math.round((curEst-prev.bestEst)/prev.bestEst*500)); isPr=true; }
+        pr+=Math.min(100,prXp);
+        if (isPr) prNames.push(e.name);
+      }
+      exState[key]={
+        maxKg: prev?Math.max(prev.maxKg,curMaxKg):curMaxKg,
+        repsAtMax: !prev||curMaxKg>prev.maxKg ? curRepsAtMax
+                   : curMaxKg===prev.maxKg ? Math.max(prev.repsAtMax,curRepsAtMax) : prev.repsAtMax,
+        bestEst: prev?Math.max(prev.bestEst,curEst):curEst,
+        lastMaxKg:curMaxKg, lastRepsAtMax:curRepsAtMax
+      };
+    }
+    improvement=Math.min(120,improvement);
+    pr=Math.min(200,pr);
+    discovery=Math.min(30,discovery);
+    const base=Math.min(sets,30)*5 + 30;
+    const volumeXp=Math.min(40, Math.floor(volume/1000)*5);
+    // Quests: XP gaat naar de training die de quest afrondt
+    let quest=0;
+    daySets[w.date]=(daySets[w.date]||0)+sets;
+    if (!dayQuestDone[w.date]){ dayQuestDone[w.date]=true; quest+=40; }
+    if (daySets[w.date]>=15 && !dayQuestDone[w.date+':sets']){ dayQuestDone[w.date+':sets']=true; quest+=30; }
+    weekCount[wk]=(weekCount[wk]||0)+1;
+    weekVol[wk]=(weekVol[wk]||0)+volume;
+    if (weekCount[wk]>=3 && !weekQuestDone[wk]){ weekQuestDone[wk]=true; quest+=100; }
+    if (weekVol[wk]>=weekVolGoal[wk] && !weekQuestDone[wk+':vol']){ weekQuestDone[wk+':vol']=true; quest+=80; }
+    if (prNames.length) quest+=50;
+    const total=base+volumeXp+improvement+pr+discovery+quest;
+    perWorkout[w.id]={base,volume:volumeXp,improvement,pr,discovery,quest,total,prNames,sets};
+    totalXp+=total;
+  }
+  const lvl=levelFromXp(totalXp);
+  const {rank,nextRank}=rankForLevel(lvl.level);
+  // Huidige quests (vandaag / deze week)
+  const today=new Date().toISOString().slice(0,10);
+  const thisWeek=weekKeyOf(today);
+  const goal=weekVolGoal[thisWeek]||(6000+500*Math.min(20,seenWeeks.size));
+  const quests=[
+    {name:'Dagquest: log vandaag een training', progress:dayQuestDone[today]?1:0, goal:1, xp:40},
+    {name:'Dagquest: haal 15 sets vandaag', progress:Math.min(15,daySets[today]||0), goal:15, xp:30},
+    {name:'Weekquest: train 3 keer deze week', progress:Math.min(3,weekCount[thisWeek]||0), goal:3, xp:100},
+    {name:'Weekquest: til '+fmt(goal)+' kg volume deze week', progress:Math.min(goal,Math.round(weekVol[thisWeek]||0)), goal, xp:80},
+    {name:'PR-quest: breek een PR in je volgende training', progress:0, goal:1, xp:50}
+  ];
+  return { totalXp, ...lvl, rank, nextRank, perWorkout, quests };
+}
+function levelCardHtml(g){
+  return `<div class="level-top">
+      <div><div class="level-num">Level ${g.level}</div><div class="rank-name">${esc(g.rank)}</div></div>
+      <div class="xp-total">${fmt(g.totalXp)} XP<div class="label">totaal</div></div>
+    </div>
+    <div class="xp-bar"><div class="xp-fill" style="width:${g.pct}%"></div></div>
+    <div class="meta">Nog ${fmt(g.toNext)} XP tot level ${g.level+1}${g.nextRank?` · volgende rang op level ${g.nextRank.level}: ${esc(g.nextRank.name)}`:''}</div>
+    <div class="meta">Dit spel kun je nooit uitspelen. Na de hoogste rang ga je door met Prestige-sterren, eindeloos.</div>`;
+}
+function renderGame(){
+  const g=computeGame(state.workouts);
+  if ($('levelCard')) $('levelCard').innerHTML=levelCardHtml(g);
+  if ($('levelCardStats')) $('levelCardStats').innerHTML=levelCardHtml(g);
+  if ($('questList')) $('questList').innerHTML=g.quests.map(q=>`
+    <div class="quest"><span>${q.progress>=q.goal?'✅':'🎯'} ${esc(q.name)}<div class="meta">${fmt(q.progress)} / ${fmt(q.goal)}</div></span>
+    <span class="${q.progress>=q.goal?'done':''}">+${q.xp} XP</span></div>`).join('');
+  return g;
+}
+
 /* ---------- History & stats ---------- */
 function renderHistory(){
+  const game = computeGame(state.workouts);
   const list = [...state.workouts].sort((a,b)=>b.date.localeCompare(a.date));
   $('historyEmpty').style.display = list.length ? 'none' : 'block';
   $('historyList').innerHTML = list.map(w=>`
@@ -787,7 +959,7 @@ function renderHistory(){
         <strong>${esc(w.name)}</strong>
         <button class="danger" data-delete-workout="${w.id}">Verwijder</button>
       </div>
-      <div class="meta">${esc(w.date)}${w.durationSec? ' · '+Math.round(w.durationSec/60)+' min':''} · volume ${fmt(workoutVolume(w))} kg</div>
+      <div class="meta">${esc(w.date)}${w.durationSec? ' · '+Math.round(w.durationSec/60)+' min':''} · volume ${fmt(workoutVolume(w))} kg${game.perWorkout[w.id]?' · +'+game.perWorkout[w.id].total+' XP':''}</div>
       ${w.exercises.map(e=>`<div class="meta" style="margin-top:6px"><span style="color:var(--text)">${esc(e.name)}</span> — ${e.sets.map(s=>esc(s.kg)+'×'+esc(s.reps)).join(', ')}</div>`).join('')}
     </div>`).join('');
   document.querySelectorAll('[data-delete-workout]').forEach(b => b.addEventListener('click', () => {
@@ -815,7 +987,7 @@ function renderStatsBar(){
 }
 function render(){
   $('todayLabel').textContent = new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
-  renderStatsBar(); renderRoutines(); renderActive(); renderHistory(); renderStats(); renderNotificationStatus();
+  renderStatsBar(); renderGame(); renderRoutines(); renderActive(); renderHistory(); renderStats(); renderNotificationStatus();
 }
 render();
 
@@ -889,6 +1061,16 @@ var DEX_QUOTES = {
     "Record verbroken. Dat verdient een virtuele high five.",
     "PR-alert! Sterker dan je vorige zelf, precies de bedoeling."
   ],
+  levelUp: [
+    "LEVEL UP! De sofa-aardappel in jou is officieel gepromoveerd.",
+    "Nieuw level! Mijn circuits juichen. Zachtjes, maar ze juichen.",
+    "Level omhoog! Nog maar een eeuwigheid te gaan tot Spierkeizer."
+  ],
+  prXp: [
+    "PR-bonus binnen! Extra XP voor extra pijn. Eerlijke deal.",
+    "Record verbroken én XP gescoord. De halters zijn bang voor je.",
+    "PR! Dat is geen geluk, dat is progressie met een strik erom."
+  ],
   discard: [
     "Training weggegooid. Morgen is er weer een kans.",
     "Geannuleerd. Zelfs robots hebben soms een rustdag nodig.",
@@ -910,8 +1092,8 @@ function dexHide(){
   dexWrap.classList.remove("talking");
   clearTimeout(dexTimer);
 }
-function dexSay(key){
-  if(key !== "general"){
+function dexSay(key, force){
+  if(key !== "general" && !force){
     if(dexSeen[key]) return;
     dexSeen[key] = true;
   }
