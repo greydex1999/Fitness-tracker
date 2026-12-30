@@ -26,7 +26,10 @@
   body{margin:0;font-family:system-ui,-apple-system,"SF Pro Display",Segoe UI,Roboto,sans-serif;color:var(--text);
     padding-bottom:calc(96px + env(safe-area-inset-bottom));min-height:100dvh;
     background:
-      linear-gradient(180deg,var(--bg2),var(--bg) 55%);}
+      radial-gradient(900px 480px at 85% -10%,rgba(56,182,232,.16),transparent 60%),
+      radial-gradient(800px 520px at -10% 0%,rgba(23,115,196,.12),transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 55%);
+    background-attachment:fixed}
   main{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 34px}
   h1{font-size:34px;font-weight:900;letter-spacing:-.02em;margin:0 0 4px}
   h2{font-size:20px;font-weight:800;letter-spacing:-.01em;margin:0 0 12px}
@@ -43,8 +46,8 @@
   .label{color:var(--muted);font-size:12px;margin-top:3px;font-weight:600}
   button{border:0;border-radius:16px;padding:15px 18px;min-height:52px;font-weight:800;cursor:pointer;
     background:var(--accent);color:var(--on-accent);font-size:16px;width:100%;
-    box-shadow:none;transition:background .12s}
-  button:active{background:#1668b4}
+    box-shadow:none;transition:background .25s var(--ease),transform .18s var(--ease),box-shadow .25s var(--ease);touch-action:manipulation}
+  button:active{background:#1668b4;transform:scale(.98)}
   button.secondary{background:var(--card2);color:var(--text);border:1px solid var(--line);box-shadow:none}
   button.small{width:auto;padding:10px 14px;min-height:44px;font-size:14px;border-radius:13px}
   button.ghost{background:transparent;color:var(--muted);width:auto;min-height:44px;padding:8px 10px;box-shadow:none}
@@ -83,9 +86,10 @@
   input.search{text-align:left;padding:14px;font-size:16px}
   .prev-hint{color:var(--muted);font-size:11px;margin-top:3px;white-space:nowrap}
   .check{width:50px;height:52px;border-radius:15px;background:var(--card2);border:1px solid var(--line);
-    color:var(--muted);font-size:22px;padding:0;box-shadow:none;transition:background .12s,color .12s}
+    color:var(--muted);font-size:22px;padding:0;box-shadow:none;transition:background .3s var(--ease),color .3s var(--ease),transform .18s var(--ease)}
   .check.done{background:var(--accent);color:var(--on-accent);
-    border-color:transparent;box-shadow:none}55%{transform:scale(1.16)}100%{transform:scale(1)}}
+    border-color:transparent;box-shadow:none;animation:checkPop .35s var(--ease)}
+  @keyframes checkPop{0%{transform:scale(.85)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
   .del-set{width:36px;height:52px;border-radius:12px;background:transparent;border:0;color:var(--muted);font-size:16px;padding:0;box-shadow:none}
   tr.done-row input{opacity:.55;border-color:rgba(30,127,217,.40);background:#eef5fd}
   .add-set{margin:12px 0 4px;background:var(--card2);color:var(--text);border:1px dashed rgba(15,95,168,.35);box-shadow:none}
@@ -95,11 +99,17 @@
   .picker-item span{color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap}
   .picker-row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
   .picker-row .picker-item{border-bottom:0;flex:1}
-  .sheet-backdrop{position:fixed;inset:0;background:rgba(15,35,60,.35);z-index:40;}to{opacity:1}}
-  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:760px;margin:0 auto;
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(15,35,60,.38);z-index:70;opacity:0;visibility:hidden;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    transition:opacity .4s var(--ease),visibility 0s linear .4s}
+  .sheet-backdrop.open{opacity:1;visibility:visible;transition:opacity .4s var(--ease)}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:80;max-width:760px;margin:0 auto;
     background:#ffffff;border:1px solid var(--line);border-bottom:0;
     border-radius:28px 28px 0 0;padding:22px 18px calc(20px + env(safe-area-inset-bottom));
-    max-height:88dvh;overflow-y:auto;box-shadow:0 -12px 36px rgba(18,60,110,.14);}to{transform:none;opacity:1}}
+    max-height:88dvh;overflow-y:auto;box-shadow:0 -18px 50px rgba(18,60,110,.22);
+    transform:translateY(105%);visibility:hidden;
+    transition:transform .48s var(--ease),visibility 0s linear .48s}
+  .sheet.open{transform:none;visibility:visible;transition:transform .48s var(--ease)}
   .sheet h2{margin-bottom:4px}
   .custom-row{display:flex;gap:8px;margin-top:14px}
   .custom-row input{flex:1;text-align:left;padding:14px;font-size:16px;min-width:0}
@@ -109,21 +119,33 @@
   .check-row span{color:var(--muted);font-size:13px;font-weight:500;margin-left:auto}
   .restbar{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:736px;margin:0 auto;
     background:#ffffff;border:1px solid rgba(30,127,217,.35);
-    border-radius:22px;padding:14px 16px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:20;
+    border-radius:22px;padding:14px 16px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:65;
+    animation:restIn .45s var(--ease);
     box-shadow:0 12px 32px rgba(18,60,110,.14);overflow:hidden}
+  @keyframes restIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
   .restbar::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:var(--rest-pct,100%);
     background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:0 99px 99px 0;transition:width .25s linear}
-  .restbar.done{background:#e3f0fd}50%{transform:scale(1.03)}}
+  .restbar.done{background:#e3f0fd;animation:restPulse .5s var(--ease)}
+  @keyframes restPulse{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
   .restbar .timer{font-size:34px;line-height:1}
   .restbar .label{color:var(--accent-bright)}
   nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:740px;margin:0 auto;
-    background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:24px;display:grid;
-    grid-template-columns:repeat(4,1fr);z-index:30;padding:6px;box-shadow:0 10px 30px rgba(18,60,110,.12);
-    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-  nav button{background:transparent;color:var(--muted);border-radius:18px;padding:9px 2px 8px;min-height:56px;
-    font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:none;transition:background .12s,color .12s}
-  nav button.active{color:var(--on-accent);background:var(--accent);
-    box-shadow:none}
+    --active-index:0;
+    background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:24px;display:grid;
+    grid-template-columns:repeat(4,1fr);gap:4px;z-index:30;padding:6px;box-shadow:0 14px 36px rgba(18,60,110,.16);
+    backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5)}
+  nav::before{content:"";position:absolute;top:6px;bottom:6px;left:6px;
+    width:calc((100% - 24px)/4);border-radius:18px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 8px 20px rgba(23,115,196,.35);
+    transform:translateX(calc(var(--active-index) * (100% + 4px)));
+    transition:transform .48s var(--ease)}
+  nav button{position:relative;z-index:1;background:transparent;color:var(--muted);border-radius:18px;padding:9px 2px 8px;min-height:56px;
+    font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:none;transition:color .35s var(--ease)}
+  nav button:active{transform:scale(.96);background:transparent}
+  nav button.active{color:var(--on-accent);background:transparent;box-shadow:none}
+  nav .ico{transition:transform .4s var(--ease)}
+  nav button.active .ico{transform:translateY(-1px) scale(1.12)}
   nav .ico{display:block;font-size:21px;margin-bottom:2px}
   .history-item{border-bottom:1px solid var(--line);padding:15px 0}
   .history-item:last-child{border-bottom:0}
@@ -133,8 +155,11 @@
   .row-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .version{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
   .level-card{position:relative;overflow:hidden;border-radius:28px;padding:28px 24px;margin-bottom:18px;
-    background:linear-gradient(135deg,#eaf3fd,#ffffff 62%);
-    border:1px solid rgba(30,127,217,.25);box-shadow:var(--shadow)}
+    background:
+      radial-gradient(420px 220px at 90% -20%,rgba(56,182,232,.28),transparent 65%),
+      linear-gradient(135deg,#e3f0fd,#ffffff 62%);
+    border:1px solid rgba(30,127,217,.28);box-shadow:0 14px 36px rgba(18,60,110,.12);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .level-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   .level-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.72);
     border:1px solid rgba(15,95,168,.22);border-radius:999px;padding:6px 12px;font-size:12px;
@@ -146,7 +171,7 @@
     border-radius:999px;overflow:hidden;margin:14px 0 8px}
   .xp-fill{height:100%;min-width:0;border-radius:999px;position:relative;
     background:linear-gradient(90deg,var(--accent),var(--accent2));
-    transition:width .2s ease;box-shadow:none}
+    transition:width .9s var(--ease);box-shadow:0 2px 10px rgba(23,115,196,.35)}
   .quest{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
   .quest:last-child{border-bottom:0}
   .quest .done{color:var(--accent-bright);font-weight:900}
@@ -176,6 +201,22 @@
     .check{width:46px}.restbar .timer{font-size:29px}
     .xp-total{font-size:16px}
   }
+  /* Apple-achtige tab-overgang: fade + zachte slide/scale, kaarten gestaffeld */
+  section.tab-enter{animation:tabIn .45s var(--ease) both}
+  section.tab-enter.from-right{animation-name:tabInRight}
+  section.tab-enter.from-left{animation-name:tabInLeft}
+  @keyframes tabIn{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+  @keyframes tabInRight{from{opacity:0;transform:translateX(26px) scale(.995)}to{opacity:1;transform:none}}
+  @keyframes tabInLeft{from{opacity:0;transform:translateX(-26px) scale(.995)}to{opacity:1;transform:none}}
+  section.tab-enter>*{animation:cardIn .55s var(--ease) both}
+  section.tab-enter>*:nth-child(1){animation-delay:.02s}
+  section.tab-enter>*:nth-child(2){animation-delay:.06s}
+  section.tab-enter>*:nth-child(3){animation-delay:.10s}
+  section.tab-enter>*:nth-child(4){animation-delay:.14s}
+  section.tab-enter>*:nth-child(5){animation-delay:.18s}
+  section.tab-enter>*:nth-child(6){animation-delay:.22s}
+  section.tab-enter>*:nth-child(n+7){animation-delay:.26s}
+  @keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.99)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
       transition-duration:.01ms!important;scroll-behavior:auto!important}
@@ -187,12 +228,13 @@
     border:2px solid rgba(30,127,217,.85);box-shadow:0 8px 20px rgba(18,60,110,.18);
     background:#fff;cursor:pointer}
   .dex-btn img{width:100%;height:100%;object-fit:cover;display:block}
-  50%{transform:translateY(-4px)}}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+  .dex-wrap.talking .dex-btn{animation:dexWiggle .6s var(--ease)}
+  @keyframes dexWiggle{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-6deg)}75%{transform:translateY(-4px) rotate(6deg)}}
   .dex-bubble{position:absolute;right:2px;bottom:66px;width:min(248px,calc(100vw - 36px));
     background:#ffffff;color:#12233a;border:1px solid rgba(15,95,168,.14);border-radius:18px;padding:12px 14px;font-size:14px;
     font-weight:650;line-height:1.45;box-shadow:0 12px 28px rgba(18,60,110,.16);opacity:0;
-    transition:opacity .12s ease;pointer-events:none}
-  .dex-bubble.show{opacity:1}
+    transition:opacity .35s var(--ease),transform .35s var(--ease);transform:translateY(6px) scale(.97);transform-origin:bottom right;pointer-events:none}
+  .dex-bubble.show{opacity:1;transform:none}
   .dex-bubble::after{content:"";position:absolute;right:21px;bottom:-7px;width:14px;height:14px;
     background:#ffffff;transform:rotate(45deg);border-radius:2px}
   body:has(#restBar:not(.hidden)) .dex-wrap{bottom:calc(182px + env(safe-area-inset-bottom))}
@@ -201,7 +243,7 @@
 <body>
 <main>
   <!-- WORKOUT TAB -->
-  <section id="tab-workout">
+  <section id="tab-workout" class="tab-enter">
     <h1>Workout</h1>
     <p class="sub" id="todayLabel"></p>
     <div class="level-card" id="levelCard"></div>
@@ -233,7 +275,7 @@
       </div>
       <p class="meta">Houd de naam van een oefening ingedrukt om hem te verplaatsen. Het grijze getal in het kg-veld is wat je vorige keer deed.</p>
       <div id="activeExercises"></div>
-      <button class="secondary" id="showPicker" style="margin-top:16px">+ Oefening toevoegen</button>
+      <button type="button" class="secondary" id="showPicker" style="margin-top:16px" aria-haspopup="dialog">+ Oefening toevoegen</button>
       <button class="secondary" id="saveAsRoutine" style="margin-top:10px">💾 Deze training opslaan als routine</button>
       <div class="row-actions">
         <button class="secondary" id="discardWorkout">Annuleren</button>
@@ -319,12 +361,12 @@
       <div id="rankList"></div>
     </div>
   </section>
-  <p class="version">Versie 11 · 30 december 2026</p>
+  <p class="version">Versie 12 · 30 december 2026</p>
 </main>
 
 <!-- Oefening kiezen: schuifblad dat na elke keuze sluit -->
-<div class="sheet-backdrop hidden" id="pickerBackdrop"></div>
-<div class="sheet hidden" id="pickerPanel" role="dialog" aria-label="Oefening kiezen">
+<div class="sheet-backdrop" id="pickerBackdrop"></div>
+<div class="sheet" id="pickerPanel" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Oefening kiezen">
   <div class="workout-head">
     <div><h2>Oefening kiezen</h2><p class="meta">Tik op een oefening, dan sluit dit blad vanzelf.</p></div>
     <button class="ghost" id="closePicker" aria-label="Sluiten">✕</button>
@@ -339,8 +381,8 @@
 </div>
 
 <!-- Routine maken / bewerken -->
-<div class="sheet-backdrop hidden" id="routineBackdrop"></div>
-<div class="sheet hidden" id="routineEditor" role="dialog" aria-label="Routine bewerken">
+<div class="sheet-backdrop" id="routineBackdrop"></div>
+<div class="sheet" id="routineEditor" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Routine bewerken">
   <div class="workout-head">
     <div><h2 id="routineEditorTitle">Eigen routine maken</h2><p class="meta">Geef hem een naam en vink de oefeningen aan.</p></div>
     <button class="ghost" id="closeRoutineEditor" aria-label="Sluiten">✕</button>
@@ -445,12 +487,25 @@ function previousSets(name){
 }
 
 /* ---------- Tabs ---------- */
+const TAB_ORDER = ['workout','history','levels','stats'];
+let currentTab = 'workout';
 document.querySelectorAll('nav button').forEach(btn => {
   btn.addEventListener('click', () => {
+    const next = btn.dataset.tab;
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b===btn));
-    ['workout','history','levels','stats'].forEach(t => $('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab));
+    document.querySelector('nav').style.setProperty('--active-index', TAB_ORDER.indexOf(next));
+    TAB_ORDER.forEach(t => $('tab-'+t).classList.toggle('hidden', t!==next));
     closePicker(); closeRoutineEditor();
     render();
+    if (next !== currentTab) {
+      const panel = $('tab-'+next);
+      panel.classList.remove('tab-enter','from-left','from-right');
+      void panel.offsetWidth; // herstart de animatie
+      panel.classList.add('tab-enter', TAB_ORDER.indexOf(next) > TAB_ORDER.indexOf(currentTab) ? 'from-right' : 'from-left');
+      setTimeout(() => panel.classList.remove('tab-enter','from-left','from-right'), 900);
+      window.scrollTo({top:0, behavior:'auto'});
+    }
+    currentTab = next;
   });
 });
 
@@ -506,12 +561,14 @@ function openRoutineEditor(id){
   const chosen = new Set((r ? r.exercises : []).map(n=>n.toLowerCase()));
   $('routineExerciseList').innerHTML = allExercises().map(([n,m])=>`
     <label class="check-row"><input type="checkbox" value="${esc(n)}" ${chosen.has(n.toLowerCase())?'checked':''}>${esc(n)}<span>${esc(m)}</span></label>`).join('');
-  $('routineBackdrop').classList.remove('hidden');
-  $('routineEditor').classList.remove('hidden');
+  $('routineBackdrop').classList.add('open');
+  $('routineEditor').classList.add('open');
+  $('routineEditor').setAttribute('aria-hidden','false');
 }
 function closeRoutineEditor(){
-  $('routineBackdrop').classList.add('hidden');
-  $('routineEditor').classList.add('hidden');
+  $('routineBackdrop').classList.remove('open');
+  $('routineEditor').classList.remove('open');
+  $('routineEditor').setAttribute('aria-hidden','true');
   editingRoutineId = null;
 }
 $('newRoutine').addEventListener('click', () => openRoutineEditor(null));
@@ -718,12 +775,14 @@ function openPicker(){
   $('exerciseSearch').value = '';
   $('customName').value = '';
   renderPicker('');
-  $('pickerBackdrop').classList.remove('hidden');
-  $('pickerPanel').classList.remove('hidden');
+  $('pickerBackdrop').classList.add('open');
+  $('pickerPanel').classList.add('open');
+  $('pickerPanel').setAttribute('aria-hidden','false');
 }
 function closePicker(){
-  $('pickerBackdrop').classList.add('hidden');
-  $('pickerPanel').classList.add('hidden');
+  $('pickerBackdrop').classList.remove('open');
+  $('pickerPanel').classList.remove('open');
+  $('pickerPanel').setAttribute('aria-hidden','true');
   $('exerciseSearch').value = '';
   $('customName').value = '';
 }
