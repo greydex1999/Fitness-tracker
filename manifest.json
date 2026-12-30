@@ -1,1 +1,1 @@
-{"background_color":"#f4f7ef","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"name":"Fitness Tracker","short_name":"Fitness","start_url":".","theme_color":"#f4f7ef"}
+{"background_color": "#f6f9fc", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icon.svg", "type": "image/svg+xml"}], "name": "Fitness Tracker", "short_name": "Fitness", "start_url": ".", "theme_color": "#f6f9fc"}
