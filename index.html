@@ -78,8 +78,8 @@
   .restbar.done{background:#2e5c40;animation:restPulse .6s ease-in-out 4}
   @keyframes restPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
   .restbar .timer{font-size:26px}
-  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,16,21,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1fr;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
-  nav button{background:transparent;color:var(--muted);border-radius:0;padding:12px 4px 10px;font-size:13px}
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,16,21,.96);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{background:transparent;color:var(--muted);border-radius:0;padding:12px 2px 10px;font-size:12px;white-space:nowrap}
   nav button.active{color:var(--accent-bright)}
   nav .ico{display:block;font-size:20px;margin-bottom:2px}
   .history-item{border-bottom:1px solid var(--line);padding:14px 0}
@@ -99,6 +99,19 @@
   .quest{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
   .quest:last-child{border-bottom:0}
   .quest .done{color:var(--accent-bright);font-weight:800}
+  .step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .step:last-child{border-bottom:0}
+  .step-num{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .step strong{display:block;font-size:16px}
+  .xp-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .xp-row:last-child{border-bottom:0}
+  .xp-row b{color:var(--accent-bright);white-space:nowrap}
+  .rank-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 10px;border-bottom:1px solid var(--line);border-radius:10px}
+  .rank-row:last-child{border-bottom:0}
+  .rank-row.done{opacity:.55}
+  .rank-row.current{background:#173d2a;border:1px solid var(--accent)}
+  .rank-row .here{background:var(--accent);color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .rank-lvl{color:var(--muted);font-size:13px;white-space:nowrap;text-align:right}
 
   /* Dex easter egg */
   .dex-wrap{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;width:54px;height:54px}
@@ -194,7 +207,47 @@
       <input type="file" id="importFile" accept="application/json" class="hidden">
     </div>
   </section>
-  <p class="version">Versie 7 · 30 december 2026</p>
+
+  <!-- LEVELS TAB -->
+  <section id="tab-levels" class="hidden">
+    <h1>Levels ⭐</h1>
+    <p class="sub">Train, verdien XP, word steeds belachelijker sterk. Dit spel speel je nooit uit.</p>
+    <div class="level-card" id="levelCardLevels"></div>
+
+    <div class="card">
+      <h2>Zo werkt het, in 5 stappen</h2>
+      <div class="step"><div class="step-num">1</div><div><strong>Train en vink je sets af</strong><span class="meta">Elke afgevinkte set en elke afgeronde training geeft XP. Gewoon op komen dagen telt al, Sofa-aardappel.</span></div></div>
+      <div class="step"><div class="step-num">2</div><div><strong>Doe een extra rep of extra gewicht</strong><span class="meta">Meer dan vorige keer dezelfde oefening? Extra XP. Progressie is de hele truc.</span></div></div>
+      <div class="step"><div class="step-num">3</div><div><strong>Breek PR's, bonus vanaf level 10</strong><span class="meta">Eerst de beginner gains wegwerken. Vanaf level 10 geven PR's flinke bonus-XP, en hoe groter de sprong, hoe meer.</span></div></div>
+      <div class="step"><div class="step-num">4</div><div><strong>Haal quests voor extra XP</strong><span class="meta">Dagquests, weekquests en de PR-quest vernieuwen zichzelf eindeloos. Zie Statistieken voor je voortgang.</span></div></div>
+      <div class="step"><div class="step-num">5</div><div><strong>Genoeg XP = level up en nieuwe rang</strong><span class="meta">Elk level vraagt meer XP dan het vorige. Na de Spierkeizer ga je door met Prestige-sterren. Voor altijd.</span></div></div>
+      <p class="meta" style="margin-top:12px">Je XP wordt automatisch berekend uit je trainingen en je bestaande trainingen tellen meteen mee. Je hoeft dus niets handmatig bij te houden.</p>
+    </div>
+
+    <div class="card">
+      <h2>Wat levert XP op?</h2>
+      <div class="xp-row"><span>Afgevinkte set</span><b>+3 XP</b></div>
+      <div class="xp-row"><span>Training afronden</span><b>+20 XP</b></div>
+      <div class="xp-row"><span>Volume, per 1.000 kg getild</span><b>+3 XP</b></div>
+      <div class="xp-row"><span>Extra gewicht t.o.v. vorige keer, per +2,5 kg</span><b>+5 XP</b></div>
+      <div class="xp-row"><span>Extra rep op hetzelfde gewicht</span><b>+4 XP</b></div>
+      <div class="xp-row"><span>Nieuwe oefening ontdekken</span><b>+5 XP</b></div>
+      <div class="xp-row"><span>🏆 Gewichts-PR <span class="meta">(vanaf level 10)</span></span><b>+15 XP of meer</b></div>
+      <div class="xp-row"><span>🏆 Reps-PR op je zwaarste gewicht <span class="meta">(vanaf level 10)</span></span><b>+12 XP of meer</b></div>
+      <div class="xp-row"><span>🏆 Geschat 1RM-PR <span class="meta">(vanaf level 10)</span></span><b>+18 XP of meer</b></div>
+      <div class="xp-row"><span>🎯 Dagquests: training loggen + 15 sets halen</span><b>+15 en +10 XP</b></div>
+      <div class="xp-row"><span>🎯 Weekquests: 3 trainingen + volume-doel halen</span><b>+50 en +40 XP</b></div>
+      <div class="xp-row"><span>🎯 PR-quest <span class="meta">(vanaf level 10)</span></span><b>+30 XP</b></div>
+      <p class="meta" style="margin-top:12px">Eerlijk blijft eerlijk: er zit een maximum op hoeveel XP één training kan opleveren. Sets tellen mee tot 25 per training, volume-XP tot maximaal 25, verbeterings-XP tot maximaal 80 en PR-bonus tot maximaal 120 per training. Een typefout van 1.000 kg maakt je dus geen Spierkeizer. Het week-volume-doel groeit mee: het start op 6.000 kg en gaat elke getrainde week 500 kg omhoog, tot maximaal 16.000 kg.</p>
+    </div>
+
+    <div class="card">
+      <h2>Alle rangen</h2>
+      <p class="meta">Van Sofa-aardappel tot Spierkeizer van het Universum. Daarna begint Prestige en stopt het nooit meer.</p>
+      <div id="rankList"></div>
+    </div>
+  </section>
+  <p class="version">Versie 8 · 30 december 2026</p>
 </main>
 
 <!-- Oefening kiezen: schuifblad dat na elke keuze sluit -->
@@ -237,6 +290,7 @@
 <nav>
   <button data-tab="workout" class="active"><span class="ico">🏋️</span>Workout</button>
   <button data-tab="history"><span class="ico">🕘</span>Geschiedenis</button>
+  <button data-tab="levels"><span class="ico">⭐</span>Levels</button>
   <button data-tab="stats"><span class="ico">📈</span>Statistieken</button>
 </nav>
 
@@ -322,7 +376,7 @@ function previousSets(name){
 document.querySelectorAll('nav button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b===btn));
-    ['workout','history','stats'].forEach(t => $('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab));
+    ['workout','history','levels','stats'].forEach(t => $('tab-'+t).classList.toggle('hidden', t!==btn.dataset.tab));
     closePicker(); closeRoutineEditor();
     render();
   });
@@ -942,10 +996,41 @@ function levelCardHtml(g){
     <div class="meta">Nog ${fmt(g.toNext)} XP tot level ${g.level+1}${g.nextRank?` · volgende rang op level ${g.nextRank.level}: ${esc(g.nextRank.name)}`:''}</div>
     <div class="meta">Dit spel kun je nooit uitspelen. Na de hoogste rang ga je door met Prestige-sterren, eindeloos.</div>`;
 }
+
+function rankListHtml(g){
+  const curMin = [...RANKS].reverse().find(([min])=>g.level>=min)[0];
+  const rows = RANKS.map(([min,name])=>{
+    const isCur = min===curMin && g.level<110;
+    const isDone = min<curMin || g.level>=110;
+    return `<div class="rank-row ${isCur?'current':isDone?'done':''}">
+      <span>${isDone?'✅ ':isCur?'⭐ ':''}<strong>${esc(name)}</strong>
+      <div class="meta">vanaf level ${min} · ${fmt(xpForLevel(min))} XP totaal</div></span>
+      ${isCur?'<span class="here">Jij bent hier</span>':`<span class="rank-lvl">level ${min}</span>`}
+    </div>`;
+  });
+  const curStars = g.level>=110 ? Math.floor((g.level-85)/25) : 0;
+  const starRows = [...new Set([1,2,3,curStars].filter(n=>n>0))].sort((a,b)=>a-b);
+  for (const stars of starRows){
+    const lvl = 85 + stars*25;
+    const isCur = g.level>=lvl && g.level<lvl+25;
+    const isDone = g.level>=lvl+25;
+    rows.push(`<div class="rank-row ${isCur?'current':isDone?'done':''}">
+      <span>${isDone?'✅ ':isCur?'⭐ ':''}<strong>ALMACHTIGE SPIERKEIZER VAN HET UNIVERSUM 👑🌌 ★${stars} (Prestige)</strong>
+      <div class="meta">vanaf level ${lvl} · ${fmt(xpForLevel(lvl))} XP totaal</div></span>
+      ${isCur?'<span class="here">Jij bent hier</span>':`<span class="rank-lvl">level ${lvl}</span>`}
+    </div>`);
+  }
+  rows.push(`<div class="rank-row"><span><strong>★4, ★5, ★6 …</strong>
+    <div class="meta">en zo door, voor altijd. Er is geen laatste level.</div></span>
+    <span class="rank-lvl">∞</span></div>`);
+  return rows.join('');
+}
 function renderGame(){
   const g=computeGame(state.workouts);
   if ($('levelCard')) $('levelCard').innerHTML=levelCardHtml(g);
   if ($('levelCardStats')) $('levelCardStats').innerHTML=levelCardHtml(g);
+  if ($('levelCardLevels')) $('levelCardLevels').innerHTML=levelCardHtml(g);
+  if ($('rankList')) $('rankList').innerHTML=rankListHtml(g);
   if ($('questList')) $('questList').innerHTML=g.quests.map(q=>`
     <div class="quest"><span>${q.progress>=q.goal?'✅':'🎯'} ${esc(q.name)}<div class="meta">${fmt(q.progress)} / ${fmt(q.goal)}</div></span>
     <span class="${q.progress>=q.goal?'done':''}">+${q.xp} XP</span></div>`).join('');
