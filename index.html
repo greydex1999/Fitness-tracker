@@ -395,7 +395,7 @@
       <div id="rankList"></div>
     </div>
   </section>
-  <p class="version">Versie 17 · 2 januari 2027</p>
+  <p class="version">Versie 18 · 2 januari 2027</p>
 </main>
 
 <!-- Oefening kiezen: schuifblad dat na elke keuze sluit -->
@@ -502,7 +502,7 @@ function migrate() {
   return ensureShape({ workouts, active: null, restSec: 90 });
 }
 let state = migrate();
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); try { writeLifeSnapshot(); } catch {} };
 save();
 
 const allExercises = () => [
@@ -1261,9 +1261,38 @@ function renderStatsBar(){
   $('weekWorkouts').textContent = thisWeek.length;
   $('weekVolume').textContent = fmt(thisWeek.reduce((s,w)=>s+workoutVolume(w),0));
 }
+/* ---------- Life-snapshot (onzichtbaar, alleen localStorage) ---------- */
+function writeLifeSnapshot(){
+  const g = computeGame(state.workouts);
+  const weekStart = startOfWeek();
+  const thisWeek = state.workouts.filter(w=>new Date(w.date+'T00:00:00')>=weekStart);
+  const last = state.workouts.length
+    ? [...state.workouts].sort((a,b)=> a.date<b.date?-1 : a.date>b.date?1 : 0).pop()
+    : null;
+  const snapshot = {
+    updatedAt: new Date().toISOString(),
+    totalXp: g.totalXp,
+    level: g.level,
+    rank: g.rank,
+    toNext: g.toNext,
+    quests: g.quests.map(q=>({ name:q.name, done:q.progress>=q.goal, progress:q.progress, goal:q.goal, xp:q.xp })),
+    weekWorkouts: thisWeek.length,
+    weekVolume: Math.round(thisWeek.reduce((s,w)=>s+workoutVolume(w),0)),
+    lastWorkout: last ? {
+      name: last.name,
+      date: last.date,
+      durationSec: last.durationSec || 0,
+      exercises: last.exercises.map(e=>e.name),
+      exerciseCount: last.exercises.length,
+      volume: Math.round(workoutVolume(last))
+    } : null
+  };
+  localStorage.setItem('life-snapshot-fitness-v1', JSON.stringify(snapshot));
+}
 function render(){
   $('todayLabel').textContent = new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
   renderStatsBar(); renderGame(); renderRoutines(); renderActive(); renderHistory(); renderStats(); renderNotificationStatus();
+  try { writeLifeSnapshot(); } catch {}
 }
 render();
 
