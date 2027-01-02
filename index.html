@@ -187,6 +187,8 @@
   .empty{color:var(--muted);line-height:1.5}
   .row-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
   .version{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+  .life-sync-input{text-align:left;padding:14px;font-size:16px;margin:10px 0}
+  .life-sync-status{overflow-wrap:anywhere}
   .level-card{position:relative;overflow:hidden;border-radius:28px;padding:28px 24px;margin-bottom:18px;
     background:
       radial-gradient(420px 220px at 90% -20%,rgba(56,182,232,.28),transparent 65%),
@@ -335,6 +337,20 @@
       <p class="meta"><strong>Zo verdien je XP:</strong> 3 XP per afgevinkte set, 20 XP per afgeronde training, 3 XP per 1.000 kg volume (max 25). Extra gewicht t.o.v. vorige keer: 5 XP per +2,5 kg. Extra reps op hetzelfde gewicht: 4 XP per rep. PR-bonussen (gewichts-PR, reps-PR en 1RM-PR) tellen pas mee vanaf level 10, als de beginner gains weg zijn; daarvoor zie je je PR wel, maar krijg je er nog geen bonus-XP voor. Een nieuwe oefening ontdekken geeft 5 XP, maar telt nog niet als PR. Levelen gaat bewust langzaam: dit spel speel je nooit uit.</p>
     </div>
     <div class="card"><h2>PR's</h2><div id="prList"></div><p class="empty" id="prEmpty">Nog geen records. Log eerst een training.</p></div>
+    <div class="card" id="lifeSyncCard">
+      <h2>Life-dashboard synchronisatie</h2>
+      <p class="meta">Koppel deze app aan je Life-dashboard met dezelfde geheime code als daar. Alleen een samenvatting gaat mee (level, XP, quests, deze week, PR's en je laatste training), nooit je volledige trainingsdata. De code blijft alleen op dit toestel staan en wordt nergens getoond.</p>
+      <p class="meta life-sync-status" id="lifeSyncStatus" role="status">Synchronisatiestatus laden…</p>
+      <div id="lifeSyncForm">
+        <label class="meta" for="lifeSyncCode"><strong>Geheime code (min. 12 tekens)</strong></label>
+        <input class="life-sync-input" id="lifeSyncCode" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Vul je geheime code in">
+        <button type="button" id="lifeSyncConnect">Koppelen</button>
+      </div>
+      <div id="lifeSyncConnected" class="hidden">
+        <button type="button" class="secondary" id="lifeSyncDisconnect">Ontkoppelen</button>
+        <p class="meta">Ontkoppelen verwijdert alleen de code van dit toestel. De laatst gesyncte samenvatting blijft in je Life-dashboard staan tot je daar iets anders koppelt.</p>
+      </div>
+    </div>
     <div class="card">
       <h2>Meldingen rusttimer</h2>
       <p class="meta" id="notifStatus">Meldingenstatus laden…</p>
@@ -395,7 +411,7 @@
       <div id="rankList"></div>
     </div>
   </section>
-  <p class="version">Versie 18 · 2 januari 2027</p>
+  <p class="version">Versie 19 · 2 januari 2027</p>
 </main>
 
 <!-- Oefening kiezen: schuifblad dat na elke keuze sluit -->
@@ -502,7 +518,11 @@ function migrate() {
   return ensureShape({ workouts, active: null, restSec: 90 });
 }
 let state = migrate();
-const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); try { writeLifeSnapshot(); } catch {} };
+const save = () => {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  try { writeLifeSnapshot(); } catch {}
+  try { scheduleLifeSync(); } catch {}
+};
 save();
 
 const allExercises = () => [
@@ -1243,13 +1263,16 @@ function renderHistory(){
     state.workouts = state.workouts.filter(w=>w.id!==b.dataset.deleteWorkout); save(); render();
   }));
 }
-function renderStats(){
+function computePrRows(){
   const prs = {};
   for (const w of state.workouts) for (const e of w.exercises) for (const s of e.sets) {
     const est = s.kg * (1 + s.reps/30);
     if (!prs[e.name] || est > prs[e.name].est) prs[e.name] = { kg:s.kg, reps:s.reps, est };
   }
-  const rows = Object.entries(prs).sort((a,b)=>b[1].est-a[1].est);
+  return Object.entries(prs).sort((a,b)=>b[1].est-a[1].est);
+}
+function renderStats(){
+  const rows = computePrRows();
   $('prEmpty').style.display = rows.length ? 'none' : 'block';
   $('prList').innerHTML = rows.map(([name,p])=>`
     <div class="pr"><span>${esc(name)}</span><span><strong>${esc(p.kg)} kg × ${esc(p.reps)}</strong> <span class="meta">1RM ≈ ${fmt(p.est)} kg</span></span></div>`).join('');
@@ -1261,11 +1284,13 @@ function renderStatsBar(){
   $('weekWorkouts').textContent = thisWeek.length;
   $('weekVolume').textContent = fmt(thisWeek.reduce((s,w)=>s+workoutVolume(w),0));
 }
-/* ---------- Life-snapshot (onzichtbaar, alleen localStorage) ---------- */
+/* ---------- Life-snapshot (samenvatting voor het Life-dashboard) ---------- */
 function writeLifeSnapshot(){
   const g = computeGame(state.workouts);
   const weekStart = startOfWeek();
   const thisWeek = state.workouts.filter(w=>new Date(w.date+'T00:00:00')>=weekStart);
+  const weekVolume = Math.round(thisWeek.reduce((s,w)=>s+workoutVolume(w),0));
+  const prRows = computePrRows().filter(([,p])=>Number(p.est)>0);
   const last = state.workouts.length
     ? [...state.workouts].sort((a,b)=> a.date<b.date?-1 : a.date>b.date?1 : 0).pop()
     : null;
@@ -1276,8 +1301,17 @@ function writeLifeSnapshot(){
     rank: g.rank,
     toNext: g.toNext,
     quests: g.quests.map(q=>({ name:q.name, done:q.progress>=q.goal, progress:q.progress, goal:q.goal, xp:q.xp })),
+    totalWorkouts: state.workouts.length,
     weekWorkouts: thisWeek.length,
-    weekVolume: Math.round(thisWeek.reduce((s,w)=>s+workoutVolume(w),0)),
+    weekVolume,
+    week: { workouts: thisWeek.length, volume: weekVolume },
+    prCount: prRows.length,
+    prs: prRows.slice(0,5).map(([name,p])=>({
+      exercise: name,
+      kg: Number(p.kg)||0,
+      reps: Number(p.reps)||0,
+      estimated1rm: Math.round((Number(p.est)||0)*10)/10
+    })),
     lastWorkout: last ? {
       name: last.name,
       date: last.date,
@@ -1288,13 +1322,195 @@ function writeLifeSnapshot(){
     } : null
   };
   localStorage.setItem('life-snapshot-fitness-v1', JSON.stringify(snapshot));
+  return snapshot;
 }
+/* ---------- Life-dashboard synchronisatie (Firebase, alleen samenvatting) ----------
+   Zelfde Firebase-project en patroon als de boodschappen-app: publieke config,
+   anonieme auth, document households/{code}. Alleen het veld lifeFitness wordt
+   met merge geschreven, zodat andere velden in dat document (zoals de
+   boodschappen-state) onaangeroerd blijven. De code staat alleen lokaal in
+   localStorage onder life-sync-code-v1 en wordt nooit getoond of gelogd.
+   Offline of een fout breekt de app niet: status toont eerlijk wat er gebeurde
+   en bij de volgende save of online-moment wordt opnieuw geprobeerd. */
+const LIFE_SYNC_CODE_KEY = 'life-sync-code-v1';
+const LIFE_SYNC_LAST_KEY = 'life-sync-last-v1';
+const LIFE_FIREBASE_CONFIG = {
+  apiKey:"AIzaSyC4890_lYyRnjqoF8ptMtALqQebFzcjGlk",
+  authDomain:"boodschappen-mr.firebaseapp.com",
+  projectId:"boodschappen-mr",
+  storageBucket:"boodschappen-mr.firebasestorage.app",
+  messagingSenderId:"531021482624",
+  appId:"1:531021482624:web:4c7ec7d2b0f8b2831a3465"
+};
+function readLifeSyncCode(){
+  try { return (localStorage.getItem(LIFE_SYNC_CODE_KEY) || '').trim(); } catch { return ''; }
+}
+function validateLifeSyncCode(code){
+  const clean = String(code || '').trim();
+  if (clean.length < 12) return 'Code te kort: gebruik minstens 12 tekens.';
+  if (clean.includes('/') || clean === '.' || clean === '..')
+    return 'Deze code kan niet: gebruik geen schuine streep (/) in de code.';
+  return '';
+}
+const lifeSync = {
+  code: readLifeSyncCode(),
+  status: 'off',           // off | connecting | syncing | ok | error
+  error: '',
+  lastSyncedAt: (()=>{ try { return localStorage.getItem(LIFE_SYNC_LAST_KEY) || ''; } catch { return ''; } })(),
+  firebase: null,          // { app, auth, db, doc, setDoc, signInAnonymously }
+  initPromise: null,
+  timer: null,
+  pushing: false,
+  queued: false,
+  generation: 0
+};
+if (lifeSync.code && !validateLifeSyncCode(lifeSync.code)) lifeSync.status = 'connecting';
+function formatLifeSyncTime(iso){
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return d.toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+}
+function renderLifeSync(){
+  const statusEl = $('lifeSyncStatus'), form = $('lifeSyncForm'), connected = $('lifeSyncConnected');
+  if (!statusEl || !form || !connected) return;
+  const coupled = !!lifeSync.code && !validateLifeSyncCode(lifeSync.code);
+  form.classList.toggle('hidden', coupled);
+  connected.classList.toggle('hidden', !coupled);
+  const last = lifeSync.lastSyncedAt ? formatLifeSyncTime(lifeSync.lastSyncedAt) : '';
+  if (!coupled) {
+    statusEl.textContent = lifeSync.error
+      ? '⚠️ ' + lifeSync.error
+      : 'Niet gekoppeld. Vul hieronder dezelfde geheime code in als in je Life-dashboard, dan synchroniseert je fitness-samenvatting automatisch.';
+  } else if (lifeSync.status === 'error') {
+    statusEl.textContent = '⚠️ Gekoppeld, maar synchroniseren lukte niet: ' + lifeSync.error +
+      (last ? ' Laatst gesynct op ' + last + '.' : '') +
+      ' Je trainingen blijven gewoon op dit toestel bewaard; bij je volgende wijziging probeert de app het opnieuw.';
+  } else if (lifeSync.status === 'ok') {
+    statusEl.textContent = '✅ Gekoppeld' + (last ? ' · laatst gesynct op ' + last : '') +
+      '. Nieuwe wijzigingen synchroniseren automatisch.';
+  } else {
+    statusEl.textContent = 'Gekoppeld · ' + (lifeSync.status === 'syncing' ? 'synchroniseren…' : 'verbinden…') +
+      (last ? ' Laatst gesynct op ' + last + '.' : '');
+  }
+}
+function lifeSyncErrorText(e){
+  const code = e && e.code ? String(e.code) : '';
+  if (code.includes('permission-denied')) return 'geen toegang met deze code (controleer of hij precies klopt).';
+  if (code.includes('unavailable') || code.includes('network')) return 'database niet bereikbaar, waarschijnlijk geen internet.';
+  if (code.includes('auth/')) return 'inloggen bij de database lukte niet.';
+  const msg = e && e.message ? String(e.message).slice(0,140) : 'onbekende fout.';
+  return msg;
+}
+async function initLifeSync(){
+  if (!lifeSync.code || validateLifeSyncCode(lifeSync.code)) return null;
+  if (lifeSync.initPromise) return lifeSync.initPromise;
+  const generation = lifeSync.generation, code = lifeSync.code;
+  lifeSync.initPromise = (async () => {
+    if (!lifeSync.firebase) {
+      const {initializeApp} = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+      const {getAuth,signInAnonymously} = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
+      const {getFirestore,doc,setDoc} = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+      const app = initializeApp(LIFE_FIREBASE_CONFIG);
+      lifeSync.firebase = { app, auth: getAuth(app), db: getFirestore(app), doc, setDoc, signInAnonymously };
+    }
+    const fb = lifeSync.firebase;
+    if (!fb.auth.currentUser) await fb.signInAnonymously(fb.auth);
+    if (generation !== lifeSync.generation || code !== lifeSync.code) return null;
+    return fb.doc(fb.db, "households", code);
+  })();
+  try { return await lifeSync.initPromise; }
+  catch (e) { lifeSync.initPromise = null; throw e; }
+}
+async function pushLifeSnapshot(){
+  if (!lifeSync.code || validateLifeSyncCode(lifeSync.code)) return false;
+  if (lifeSync.pushing) { lifeSync.queued = true; return false; }
+  const generation = lifeSync.generation, code = lifeSync.code;
+  lifeSync.pushing = true;
+  lifeSync.status = lifeSync.firebase ? 'syncing' : 'connecting';
+  lifeSync.error = '';
+  renderLifeSync();
+  try {
+    const ref = await initLifeSync();
+    if (!ref || generation !== lifeSync.generation || code !== lifeSync.code) return false;
+    lifeSync.status = 'syncing'; renderLifeSync();
+    const snapshot = writeLifeSnapshot();
+    if (!snapshot.updatedAt) snapshot.updatedAt = new Date().toISOString();
+    await lifeSync.firebase.setDoc(ref, { lifeFitness: snapshot }, { merge: true });
+    if (generation !== lifeSync.generation || code !== lifeSync.code) return false;
+    lifeSync.lastSyncedAt = snapshot.updatedAt;
+    try { localStorage.setItem(LIFE_SYNC_LAST_KEY, lifeSync.lastSyncedAt); } catch {}
+    lifeSync.status = 'ok'; lifeSync.error = '';
+    renderLifeSync();
+    return true;
+  } catch (e) {
+    if (generation === lifeSync.generation && code === lifeSync.code) {
+      lifeSync.status = 'error';
+      lifeSync.error = lifeSyncErrorText(e);
+      renderLifeSync();
+    }
+    return false;
+  } finally {
+    lifeSync.pushing = false;
+    if (lifeSync.queued) {
+      lifeSync.queued = false;
+      if (lifeSync.code && !validateLifeSyncCode(lifeSync.code)) scheduleLifeSync();
+    }
+  }
+}
+function scheduleLifeSync(){
+  if (!lifeSync.code || validateLifeSyncCode(lifeSync.code)) return;
+  clearTimeout(lifeSync.timer);
+  lifeSync.timer = setTimeout(() => { pushLifeSnapshot(); }, 1000);
+}
+async function connectLifeSync(){
+  const input = $('lifeSyncCode');
+  const code = input ? input.value.trim() : '';
+  const problem = validateLifeSyncCode(code);
+  if (problem) {
+    lifeSync.error = problem;
+    renderLifeSync();
+    return false;
+  }
+  lifeSync.generation++;
+  lifeSync.initPromise = null;
+  lifeSync.code = code;
+  lifeSync.error = '';
+  lifeSync.status = 'connecting';
+  try { localStorage.setItem(LIFE_SYNC_CODE_KEY, code); } catch {}
+  if (input) input.value = '';
+  renderLifeSync();
+  return pushLifeSnapshot();
+}
+function disconnectLifeSync(){
+  lifeSync.generation++;
+  lifeSync.initPromise = null;
+  clearTimeout(lifeSync.timer);
+  lifeSync.code = '';
+  lifeSync.status = 'off';
+  lifeSync.error = '';
+  lifeSync.lastSyncedAt = '';
+  lifeSync.queued = false;
+  try {
+    localStorage.removeItem(LIFE_SYNC_CODE_KEY);
+    localStorage.removeItem(LIFE_SYNC_LAST_KEY);
+  } catch {}
+  const input = $('lifeSyncCode');
+  if (input) input.value = '';
+  renderLifeSync();
+}
+if ($('lifeSyncConnect')) $('lifeSyncConnect').addEventListener('click', () => { connectLifeSync(); });
+if ($('lifeSyncDisconnect')) $('lifeSyncDisconnect').addEventListener('click', disconnectLifeSync);
+if ($('lifeSyncCode')) $('lifeSyncCode').addEventListener('keydown', e => { if (e.key === 'Enter') connectLifeSync(); });
+window.addEventListener('online', scheduleLifeSync);
+
 function render(){
   $('todayLabel').textContent = new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
   renderStatsBar(); renderGame(); renderRoutines(); renderActive(); renderHistory(); renderStats(); renderNotificationStatus();
   try { writeLifeSnapshot(); } catch {}
+  try { renderLifeSync(); } catch {}
 }
 render();
+if (lifeSync.code && !validateLifeSyncCode(lifeSync.code)) pushLifeSnapshot();
 
 /* ---------- Export / import ---------- */
 $('exportData').addEventListener('click', () => {

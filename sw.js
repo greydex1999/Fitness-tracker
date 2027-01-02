@@ -1,4 +1,4 @@
-const CACHE = 'fitness-tracker-v18';
+const CACHE = 'fitness-tracker-v19';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', event => {
